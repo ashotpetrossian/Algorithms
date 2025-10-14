@@ -35,10 +35,12 @@ std::vector<int> getLPS(const std::string& s) {
             // If characters match, extend the current prefix-suffix match
             lps[i] = j + 1;
             ++i; ++j;
-        } else if (j == 0) {
+        }
+        else if (j == 0) {
             // If no prefix-suffix match exists, move to the next character
             ++i;
-        } else {
+        }
+        else {
             // Use the LPS array to skip unnecessary comparisons
             j = lps[j - 1];
         }
@@ -62,9 +64,11 @@ void KMPSearch(const std::string& text, const std::string& pattern) {
                 std::cout << "Found match at: " <<  i - patternSize << " index" << std::endl;
                 j = lps[j - 1]; // Use LPS array to continue searching
             }
-        } else if (j == 0) {
+        }
+        else if (j == 0) {
             ++i;
-        } else {
+        }
+        else {
             j = lps[j - 1];
         }
     }
