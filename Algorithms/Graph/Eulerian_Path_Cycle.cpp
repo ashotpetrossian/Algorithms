@@ -146,7 +146,7 @@ void test1()
     auto path = solver.solve();
 
     if (path.empty()) {
-        std::cout << "Eul`erian Path does not exist" << std::endl;
+        std::cout << "Eulerian Path does not exist" << std::endl;
         return;
     }
 
