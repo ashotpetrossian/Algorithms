@@ -2,9 +2,9 @@
 
 [![Algorithms CI](https://github.com/ashotpetrossian/Algorithms/actions/workflows/ci.yml/badge.svg)](https://github.com/ashotpetrossian/Algorithms/actions/workflows/ci.yml)
 
-A clean, self-contained library of **22 classic algorithms** across Number Theory, Greedy Coding, Strings, and Graph Theory — plus an interactive **A\* vs Dijkstra Pathfinding Visualizer**.
+A clean, self-contained library of **26 classic algorithms** across Number Theory, Greedy Coding, Strings, and Graph Theory (including Connectivity, Shortest Paths, Tours & Degree Sequences, and Maximum Network Flow) — plus an interactive **A\* vs Dijkstra Pathfinding Visualizer**.
 
-Every single algorithm lives in its own directory under `algorithms/<category>/<name>/` with **6 synchronized artifacts**:
+Every single algorithm lives in its own directory under `algorithms/<category>/.../<name>/` with **6 synchronized artifacts**:
 - **`<algo>.hpp`** — Header-only C++23 implementation (`namespace algo::<category>`), warning-free, bounds-checked, zero `std::cout` side effects
 - **`<algo>.py`** — Idiomatic Python 3 implementation with type hints and exact behavioral parity
 - **`<algo>_test.cpp`** — Dedicated GoogleTest suite (edge cases, error checks, stress/oracle cross-checks)
@@ -19,19 +19,23 @@ Every single algorithm lives in its own directory under `algorithms/<category>/<
 ```text
 Algorithms/
 ├── algorithms/
-│   ├── graphs/                 # 11 graph & shortest-path algorithms
-│   ├── greedy/                 # Huffman coding
-│   ├── numbers/                # 6 number-theory & combinatorics algorithms
-│   └── strings/                # 4 string matching & expression parsing algorithms
-├── pathfinding_visualizer/     # Interactive Tkinter A* vs Dijkstra desktop visualizer
-├── .github/workflows/ci.yml    # Multi-OS C++23, ASan/UBSan, Python & SVG CI
+│   ├── graphs/                     # 15 graph algorithms grouped by topic
+│   │   ├── connectivity/           # Articulation Points, Bridges, Tarjan SCC, Kahn Toposort
+│   │   ├── network_flow/           # Ford-Fulkerson, Edmonds-Karp, Capacity Scaling, Dinic + Mice & Owls
+│   │   ├── shortest_paths/         # Dijkstra, A*, Floyd-Warshall
+│   │   └── tours_and_degrees/      # Eulerian, Hamiltonian, TSP (Held-Karp), Erdős-Gallai
+│   ├── greedy/                     # Huffman coding
+│   ├── numbers/                    # 6 number-theory & combinatorics algorithms
+│   └── strings/                    # 4 string matching & expression parsing algorithms
+├── pathfinding_visualizer/         # Interactive Tkinter A* vs Dijkstra desktop visualizer
+├── .github/workflows/ci.yml        # Multi-OS C++23, ASan/UBSan, Python & SVG CI
 ├── CMakeLists.txt
 └── README.md
 ```
 
 ---
 
-## Algorithm Catalog (22 / 22)
+## Algorithm Catalog (26 / 26)
 
 ### Numbers (6)
 
@@ -59,21 +63,40 @@ Algorithms/
 | **Shunting-Yard Parser** | [`shunting_yard.hpp`](algorithms/strings/shunting_yard/shunting_yard.hpp) | [`shunting_yard.py`](algorithms/strings/shunting_yard/shunting_yard.py) | $O(n)$ | $O(n)$ | [Guide + SVG](algorithms/strings/shunting_yard/README.md) |
 | **Lexicographically Largest Suffix** | [`largest_suffix.hpp`](algorithms/strings/largest_suffix/largest_suffix.hpp) | [`largest_suffix.py`](algorithms/strings/largest_suffix/largest_suffix.py) | $O(n)$ | $O(1)$ | [Guide + SVG](algorithms/strings/largest_suffix/README.md) |
 
-### Graphs (11)
+### Graphs — Connectivity & Ordering (4)
 
 | Algorithm | C++23 | Python 3 | Time | Space | Guide & Animation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Articulation Points (Tarjan)** | [`articulation_points.hpp`](algorithms/graphs/articulation_points/articulation_points.hpp) | [`articulation_points.py`](algorithms/graphs/articulation_points/articulation_points.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/articulation_points/README.md) |
-| **Bridges (Tarjan)** | [`bridges.hpp`](algorithms/graphs/bridges/bridges.hpp) | [`bridges.py`](algorithms/graphs/bridges/bridges.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/bridges/README.md) |
-| **Strongly Connected Components (Tarjan)** | [`tarjan_scc.hpp`](algorithms/graphs/tarjan_scc/tarjan_scc.hpp) | [`tarjan_scc.py`](algorithms/graphs/tarjan_scc/tarjan_scc.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/tarjan_scc/README.md) |
-| **Topological Sort (Kahn)** | [`kahn_toposort.hpp`](algorithms/graphs/kahn_toposort/kahn_toposort.hpp) | [`kahn_toposort.py`](algorithms/graphs/kahn_toposort/kahn_toposort.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/kahn_toposort/README.md) |
-| **All-Pairs Shortest Paths (Floyd–Warshall)** | [`floyd_warshall.hpp`](algorithms/graphs/floyd_warshall/floyd_warshall.hpp) | [`floyd_warshall.py`](algorithms/graphs/floyd_warshall/floyd_warshall.py) | $O(V^3)$ | $O(V^2)$ | [Guide + SVG](algorithms/graphs/floyd_warshall/README.md) |
-| **Eulerian Path & Cycle (Hierholzer)** | [`eulerian_path_cycle.hpp`](algorithms/graphs/eulerian_path_cycle/eulerian_path_cycle.hpp) | [`eulerian_path_cycle.py`](algorithms/graphs/eulerian_path_cycle/eulerian_path_cycle.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/eulerian_path_cycle/README.md) |
-| **Hamiltonian Path & Cycle (Bitmask DP)** | [`hamiltonian_path_cycle.hpp`](algorithms/graphs/hamiltonian_path_cycle/hamiltonian_path_cycle.hpp) | [`hamiltonian_path_cycle.py`](algorithms/graphs/hamiltonian_path_cycle/hamiltonian_path_cycle.py) | $O(n^2 \cdot 2^n)$ | $O(n \cdot 2^n)$ | [Guide + SVG](algorithms/graphs/hamiltonian_path_cycle/README.md) |
-| **Traveling Salesman Problem (Held–Karp)** | [`tsp_solver.hpp`](algorithms/graphs/tsp_solver/tsp_solver.hpp) | [`tsp_solver.py`](algorithms/graphs/tsp_solver/tsp_solver.py) | $O(n^2 \cdot 2^{n-1})$ | $O(n \cdot 2^n)$ | [Guide + SVG](algorithms/graphs/tsp_solver/README.md) |
-| **Erdős–Gallai Degree Sequence** | [`erdos_gallai.hpp`](algorithms/graphs/erdos_gallai/erdos_gallai.hpp) | [`erdos_gallai.py`](algorithms/graphs/erdos_gallai/erdos_gallai.py) | $O(n)$ | $O(n)$ | [Guide + SVG](algorithms/graphs/erdos_gallai/README.md) |
-| **Dijkstra Shortest Paths** | [`dijkstra.hpp`](algorithms/graphs/dijkstra/dijkstra.hpp) | [`dijkstra.py`](algorithms/graphs/dijkstra/dijkstra.py) | $O((V + E)\log V)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/dijkstra/README.md) |
-| **A\* Best-First Search** | [`astar.hpp`](algorithms/graphs/astar/astar.hpp) | [`astar.py`](algorithms/graphs/astar/astar.py) | $O((V + E)\log V)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/astar/README.md) |
+| **Articulation Points (Tarjan)** | [`articulation_points.hpp`](algorithms/graphs/connectivity/articulation_points/articulation_points.hpp) | [`articulation_points.py`](algorithms/graphs/connectivity/articulation_points/articulation_points.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/connectivity/articulation_points/README.md) |
+| **Bridges (Tarjan)** | [`bridges.hpp`](algorithms/graphs/connectivity/bridges/bridges.hpp) | [`bridges.py`](algorithms/graphs/connectivity/bridges/bridges.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/connectivity/bridges/README.md) |
+| **Strongly Connected Components (Tarjan)** | [`tarjan_scc.hpp`](algorithms/graphs/connectivity/tarjan_scc/tarjan_scc.hpp) | [`tarjan_scc.py`](algorithms/graphs/connectivity/tarjan_scc/tarjan_scc.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/connectivity/tarjan_scc/README.md) |
+| **Topological Sort (Kahn)** | [`kahn_toposort.hpp`](algorithms/graphs/connectivity/kahn_toposort/kahn_toposort.hpp) | [`kahn_toposort.py`](algorithms/graphs/connectivity/kahn_toposort/kahn_toposort.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/connectivity/kahn_toposort/README.md) |
+
+### Graphs — Shortest Paths (3)
+
+| Algorithm | C++23 | Python 3 | Time | Space | Guide & Animation |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Dijkstra Shortest Paths** | [`dijkstra.hpp`](algorithms/graphs/shortest_paths/dijkstra/dijkstra.hpp) | [`dijkstra.py`](algorithms/graphs/shortest_paths/dijkstra/dijkstra.py) | $O((V + E)\log V)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/shortest_paths/dijkstra/README.md) |
+| **A\* Best-First Search** | [`astar.hpp`](algorithms/graphs/shortest_paths/astar/astar.hpp) | [`astar.py`](algorithms/graphs/shortest_paths/astar/astar.py) | $O((V + E)\log V)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/shortest_paths/astar/README.md) |
+| **All-Pairs Shortest Paths (Floyd–Warshall)** | [`floyd_warshall.hpp`](algorithms/graphs/shortest_paths/floyd_warshall/floyd_warshall.hpp) | [`floyd_warshall.py`](algorithms/graphs/shortest_paths/floyd_warshall/floyd_warshall.py) | $O(V^3)$ | $O(V^2)$ | [Guide + SVG](algorithms/graphs/shortest_paths/floyd_warshall/README.md) |
+
+### Graphs — Tours & Degree Sequences (4)
+
+| Algorithm | C++23 | Python 3 | Time | Space | Guide & Animation |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Eulerian Path & Cycle (Hierholzer)** | [`eulerian_path_cycle.hpp`](algorithms/graphs/tours_and_degrees/eulerian_path_cycle/eulerian_path_cycle.hpp) | [`eulerian_path_cycle.py`](algorithms/graphs/tours_and_degrees/eulerian_path_cycle/eulerian_path_cycle.py) | $O(V + E)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/tours_and_degrees/eulerian_path_cycle/README.md) |
+| **Hamiltonian Path & Cycle (Bitmask DP)** | [`hamiltonian_path_cycle.hpp`](algorithms/graphs/tours_and_degrees/hamiltonian_path_cycle/hamiltonian_path_cycle.hpp) | [`hamiltonian_path_cycle.py`](algorithms/graphs/tours_and_degrees/hamiltonian_path_cycle/hamiltonian_path_cycle.py) | $O(n^2 \cdot 2^n)$ | $O(n \cdot 2^n)$ | [Guide + SVG](algorithms/graphs/tours_and_degrees/hamiltonian_path_cycle/README.md) |
+| **Traveling Salesman Problem (Held–Karp)** | [`tsp_solver.hpp`](algorithms/graphs/tours_and_degrees/tsp_solver/tsp_solver.hpp) | [`tsp_solver.py`](algorithms/graphs/tours_and_degrees/tsp_solver/tsp_solver.py) | $O(n^2 \cdot 2^{n-1})$ | $O(n \cdot 2^n)$ | [Guide + SVG](algorithms/graphs/tours_and_degrees/tsp_solver/README.md) |
+| **Erdős–Gallai Degree Sequence** | [`erdos_gallai.hpp`](algorithms/graphs/tours_and_degrees/erdos_gallai/erdos_gallai.hpp) | [`erdos_gallai.py`](algorithms/graphs/tours_and_degrees/erdos_gallai/erdos_gallai.py) | $O(n)$ | $O(n)$ | [Guide + SVG](algorithms/graphs/tours_and_degrees/erdos_gallai/README.md) |
+
+### Graphs — Network Flow (4)
+
+| Algorithm | C++23 | Python 3 | Time | Space | Guide & Animation |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Ford–Fulkerson (DFS)** | [`ford_fulkerson.hpp`](algorithms/graphs/network_flow/ford_fulkerson/ford_fulkerson.hpp) | [`ford_fulkerson.py`](algorithms/graphs/network_flow/ford_fulkerson/ford_fulkerson.py) | $O(E \cdot f^*)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/network_flow/ford_fulkerson/README.md) |
+| **Edmonds–Karp (BFS)** | [`edmonds_karp.hpp`](algorithms/graphs/network_flow/edmonds_karp/edmonds_karp.hpp) | [`edmonds_karp.py`](algorithms/graphs/network_flow/edmonds_karp/edmonds_karp.py) | $O(V E^2)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/network_flow/edmonds_karp/README.md) |
+| **Capacity Scaling** | [`capacity_scaling.hpp`](algorithms/graphs/network_flow/capacity_scaling/capacity_scaling.hpp) | [`capacity_scaling.py`](algorithms/graphs/network_flow/capacity_scaling/capacity_scaling.py) | $O(E^2 \log U)$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/network_flow/capacity_scaling/README.md) |
+| **Dinic's Algorithm (+ Mice & Owls)** | [`dinic.hpp`](algorithms/graphs/network_flow/dinic/dinic.hpp) | [`dinic.py`](algorithms/graphs/network_flow/dinic/dinic.py) | $O(V^2 E)$ / $O(E\sqrt{V})$ | $O(V + E)$ | [Guide + SVG](algorithms/graphs/network_flow/dinic/README.md) |
 
 ---
 
@@ -101,18 +124,18 @@ ctest --test-dir build -C Release --output-on-failure
 
 Run a single algorithm's GoogleTest suite by name:
 ```bash
-ctest --test-dir build -R Dijkstra --output-on-failure
+ctest --test-dir build -R Dinic --output-on-failure
 ```
 
 ### Python 3 (`unittest`, zero external dependencies)
 
 Run a single algorithm's test suite or the visualizer's test suite:
 ```bash
-python -m unittest discover -s algorithms/graphs/dijkstra -v
+python -m unittest discover -s algorithms/graphs/network_flow/dinic -v
 python -m unittest discover -s pathfinding_visualizer -v
 ```
 
-Run all 22 algorithm Python test suites:
+Run all 26 algorithm Python test suites:
 ```bash
-python -c "import pathlib, subprocess, sys; [sys.exit(rc) for r in ('numbers','greedy','strings','graphs') for p in sorted((pathlib.Path('algorithms') / r).iterdir()) if p.is_dir() and (rc := subprocess.call([sys.executable, '-m', 'unittest', 'discover', '-s', str(p)])) != 0]"
+python -c "import pathlib, subprocess, sys; [sys.exit(rc) for p in sorted(f.parent for f in pathlib.Path('algorithms').rglob('animation.svg')) if (rc := subprocess.call([sys.executable, '-m', 'unittest', 'discover', '-s', str(p)])) != 0]"
 ```

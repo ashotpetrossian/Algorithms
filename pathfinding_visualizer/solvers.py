@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Generator, Optional, Sequence
 
 Pos = tuple[int, int]
-# Matches algorithms/graphs/astar/astar.py 4-directional neighbor order (Up, Down, Left, Right).
+# Matches algorithms/graphs/shortest_paths/astar/astar.py 4-directional neighbor order (Up, Down, Left, Right).
 DIRS: tuple[Pos, ...] = ((-1, 0), (1, 0), (0, -1), (0, 1))
 
 

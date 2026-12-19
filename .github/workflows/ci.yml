@@ -19,7 +19,7 @@ jobs:
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build All 22 Test Suites
+      - name: Build All 26 Test Suites
         run: cmake --build build --config Release --parallel
 
       - name: Run GoogleTest via CTest
@@ -57,20 +57,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run All 22 Python Unittest Suites, Visualizer Tests & Validate SVGs
+      - name: Run All 26 Python Unittest Suites, Visualizer Tests & Validate SVGs
         run: |
           python3 - <<'PY'
           import pathlib, subprocess, sys, xml.etree.ElementTree as ET
 
-          roots = ["algorithms/numbers", "algorithms/greedy", "algorithms/strings", "algorithms/graphs"]
-          dirs = sorted(
-              p for r in roots for p in pathlib.Path(r).iterdir() if p.is_dir()
-          )
-          assert len(dirs) == 22, f"Expected 22 algorithm directories, found {len(dirs)}"
+          dirs = sorted(p.parent for p in pathlib.Path("algorithms").rglob("animation.svg"))
+          assert len(dirs) == 26, f"Expected 26 algorithm directories, found {len(dirs)}"
 
           for d in dirs:
               svg = d / "animation.svg"
-              assert svg.is_file(), f"Missing {svg}"
               ET.parse(svg)
               proc = subprocess.run(
                   [sys.executable, "-m", "unittest", "discover", "-s", str(d), "-v"],

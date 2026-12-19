@@ -1,16 +1,16 @@
 cmake_minimum_required(VERSION 3.24)
-project(Algorithms VERSION 2.0.0 LANGUAGES CXX)
+project(Algorithms VERSION 2.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Header-only INTERFACE target exposing all 22 algorithms under algorithms/<category>/<name>/<name>.hpp.
+# Header-only INTERFACE target exposing all 26 algorithms under algorithms/<category>/.../<name>.hpp.
 add_library(algorithms INTERFACE)
 target_include_directories(algorithms INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(algorithms INTERFACE cxx_std_23)
 
-option(ALGORITHMS_BUILD_TESTS "Build dedicated GoogleTest suites for all 22 algorithms" ON)
+option(ALGORITHMS_BUILD_TESTS "Build dedicated GoogleTest suites for all 26 algorithms" ON)
 
 if(ALGORITHMS_BUILD_TESTS)
     include(CTest)
@@ -56,16 +56,26 @@ if(ALGORITHMS_BUILD_TESTS)
     add_algorithm_test(test_shunting_yard           algorithms/strings/shunting_yard/shunting_yard_test.cpp)
     add_algorithm_test(test_largest_suffix          algorithms/strings/largest_suffix/largest_suffix_test.cpp)
 
-    # Graphs (11)
-    add_algorithm_test(test_articulation_points     algorithms/graphs/articulation_points/articulation_points_test.cpp)
-    add_algorithm_test(test_bridges                 algorithms/graphs/bridges/bridges_test.cpp)
-    add_algorithm_test(test_tarjan_scc              algorithms/graphs/tarjan_scc/tarjan_scc_test.cpp)
-    add_algorithm_test(test_kahn_toposort           algorithms/graphs/kahn_toposort/kahn_toposort_test.cpp)
-    add_algorithm_test(test_floyd_warshall          algorithms/graphs/floyd_warshall/floyd_warshall_test.cpp)
-    add_algorithm_test(test_eulerian_path_cycle     algorithms/graphs/eulerian_path_cycle/eulerian_path_cycle_test.cpp)
-    add_algorithm_test(test_hamiltonian_path_cycle  algorithms/graphs/hamiltonian_path_cycle/hamiltonian_path_cycle_test.cpp)
-    add_algorithm_test(test_tsp_solver              algorithms/graphs/tsp_solver/tsp_solver_test.cpp)
-    add_algorithm_test(test_erdos_gallai            algorithms/graphs/erdos_gallai/erdos_gallai_test.cpp)
-    add_algorithm_test(test_dijkstra                algorithms/graphs/dijkstra/dijkstra_test.cpp)
-    add_algorithm_test(test_astar                   algorithms/graphs/astar/astar_test.cpp)
+    # Graphs — Connectivity & Ordering (4)
+    add_algorithm_test(test_articulation_points     algorithms/graphs/connectivity/articulation_points/articulation_points_test.cpp)
+    add_algorithm_test(test_bridges                 algorithms/graphs/connectivity/bridges/bridges_test.cpp)
+    add_algorithm_test(test_tarjan_scc              algorithms/graphs/connectivity/tarjan_scc/tarjan_scc_test.cpp)
+    add_algorithm_test(test_kahn_toposort           algorithms/graphs/connectivity/kahn_toposort/kahn_toposort_test.cpp)
+
+    # Graphs — Shortest Paths (3)
+    add_algorithm_test(test_dijkstra                algorithms/graphs/shortest_paths/dijkstra/dijkstra_test.cpp)
+    add_algorithm_test(test_astar                   algorithms/graphs/shortest_paths/astar/astar_test.cpp)
+    add_algorithm_test(test_floyd_warshall          algorithms/graphs/shortest_paths/floyd_warshall/floyd_warshall_test.cpp)
+
+    # Graphs — Tours & Degree Sequences (4)
+    add_algorithm_test(test_eulerian_path_cycle     algorithms/graphs/tours_and_degrees/eulerian_path_cycle/eulerian_path_cycle_test.cpp)
+    add_algorithm_test(test_hamiltonian_path_cycle  algorithms/graphs/tours_and_degrees/hamiltonian_path_cycle/hamiltonian_path_cycle_test.cpp)
+    add_algorithm_test(test_tsp_solver              algorithms/graphs/tours_and_degrees/tsp_solver/tsp_solver_test.cpp)
+    add_algorithm_test(test_erdos_gallai            algorithms/graphs/tours_and_degrees/erdos_gallai/erdos_gallai_test.cpp)
+
+    # Graphs — Network Flow (4)
+    add_algorithm_test(test_ford_fulkerson          algorithms/graphs/network_flow/ford_fulkerson/ford_fulkerson_test.cpp)
+    add_algorithm_test(test_edmonds_karp            algorithms/graphs/network_flow/edmonds_karp/edmonds_karp_test.cpp)
+    add_algorithm_test(test_capacity_scaling        algorithms/graphs/network_flow/capacity_scaling/capacity_scaling_test.cpp)
+    add_algorithm_test(test_dinic                   algorithms/graphs/network_flow/dinic/dinic_test.cpp)
 endif()

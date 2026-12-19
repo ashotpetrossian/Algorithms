@@ -1,0 +1,297 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Dinic algorithm animation showing BFS level graph construction, blocking flow with dead-end pruning, level distance increase, and min-cut">
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 17px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 11.5px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.6px; }
+    .nlbl { font-size: 13.5px; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .elbl { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .lvl { font-size: 9.5px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .step-pill { font-size: 11px; font-weight: 700; }
+    .narr { font-size: 11.5px; fill: #e2e8f0; }
+
+    /* 12s 6-phase cycle:
+       Ph1: Phase 1 BFS Level Graph: L0={S}, L1={1,2}, L2={3,4}, L3={T} (d(T)=3); same-level 1->2 and 4->3 ignored
+       Ph2: Phase 1 DFS push 1a+1b: S->1->3->T (+4) and S->1->4->T (+6); 0->1 and 1->3 saturated (flow=10)
+       Ph3: Phase 1 DFS push 1c: S->2->4->T (+4, saturates 4->T); ptr[4] prunes dead-end; blocking flow = +14!
+       Ph4: Phase 2 BFS re-levels graph: d(T) strictly increases 3 -> 4! L0={S}, L1={2}, L2={4}, L3={3,1}, L4={T}; 4->3 unlocked!
+       Ph5: Phase 2 DFS push 2a: S->2->4->3->T (+5, saturates 2->4); total flow = 19!
+       Ph6: Phase 3 BFS fails (T unreachable). Min-Cut {S,2}|{1,3,4,T} = 0->1 (10) + 2->4 (9) = 19 == Max Flow
+    */
+    @keyframes vis1 { 0% { opacity: 1; } 16.66% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis2 { 0% { opacity: 0; } 16.66% { opacity: 1; } 33.33% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis3 { 0% { opacity: 0; } 33.33% { opacity: 1; } 50.00% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis4 { 0% { opacity: 0; } 50.00% { opacity: 1; } 66.66% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis5 { 0% { opacity: 0; } 66.66% { opacity: 1; } 83.33% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis6 { 0% { opacity: 0; } 83.33% { opacity: 1; } 100% { opacity: 1; } }
+
+    .p1 { animation: vis1 12s steps(1, end) infinite; }
+    .p2 { animation: vis2 12s steps(1, end) infinite; }
+    .p3 { animation: vis3 12s steps(1, end) infinite; }
+    .p4 { animation: vis4 12s steps(1, end) infinite; }
+    .p5 { animation: vis5 12s steps(1, end) infinite; }
+    .p6 { animation: vis6 12s steps(1, end) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 832; stroke: #38bdf8; }
+      50%  { stroke-dashoffset: 416; stroke: #a855f7; }
+      83%  { stroke-dashoffset: 138; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 12s linear infinite; }
+
+    @keyframes k01 { 0%, 16% { stroke: #64748b; stroke-width: 2.2; } 17%, 33% { stroke: #38bdf8; stroke-width: 3.8; } 34%, 100% { stroke: #22c55e; stroke-width: 3.4; } }
+    @keyframes k02 { 0%, 33% { stroke: #64748b; stroke-width: 2.2; } 34%, 49% { stroke: #38bdf8; stroke-width: 3.8; } 50%, 66% { stroke: #a855f7; stroke-width: 3.4; } 67%, 83% { stroke: #f59e0b; stroke-width: 3.8; } 84%, 100% { stroke: #38bdf8; stroke-width: 2.8; } }
+    @keyframes k12 { 0%, 100% { stroke: #334155; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.4; } }
+    @keyframes k13 { 0%, 16% { stroke: #64748b; stroke-width: 2.2; } 17%, 33% { stroke: #38bdf8; stroke-width: 3.8; } 34%, 100% { stroke: #22c55e; stroke-width: 3.2; } }
+    @keyframes k14 { 0%, 16% { stroke: #64748b; stroke-width: 2.2; } 17%, 33% { stroke: #38bdf8; stroke-width: 3.8; } 34%, 100% { stroke: #64748b; stroke-width: 2.4; } }
+    @keyframes k24 { 0%, 33% { stroke: #64748b; stroke-width: 2.2; } 34%, 49% { stroke: #38bdf8; stroke-width: 3.8; } 50%, 66% { stroke: #a855f7; stroke-width: 3.4; } 67%, 83% { stroke: #f59e0b; stroke-width: 3.8; } 84%, 100% { stroke: #22c55e; stroke-width: 3.4; } }
+    @keyframes k43 { 0%, 49% { stroke: #334155; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.45; } 50%, 66% { stroke: #a855f7; stroke-width: 3.4; stroke-dasharray: none; opacity: 1; } 67%, 83% { stroke: #f59e0b; stroke-width: 3.8; stroke-dasharray: none; opacity: 1; } 84%, 100% { stroke: #38bdf8; stroke-width: 2.6; stroke-dasharray: none; opacity: 1; } }
+    @keyframes k35 { 0%, 16% { stroke: #64748b; stroke-width: 2.2; } 17%, 33% { stroke: #38bdf8; stroke-width: 3.8; } 34%, 49% { stroke: #64748b; stroke-width: 2.4; } 50%, 66% { stroke: #a855f7; stroke-width: 3.4; } 67%, 83% { stroke: #f59e0b; stroke-width: 3.8; } 84%, 100% { stroke: #38bdf8; stroke-width: 2.8; } }
+    @keyframes k45 { 0%, 16% { stroke: #64748b; stroke-width: 2.2; } 17%, 49% { stroke: #38bdf8; stroke-width: 3.8; } 50%, 100% { stroke: #22c55e; stroke-width: 3.4; } }
+
+    .e01 { animation: k01 12s linear infinite; }
+    .e02 { animation: k02 12s linear infinite; }
+    .e12 { animation: k12 12s linear infinite; }
+    .e13 { animation: k13 12s linear infinite; }
+    .e14 { animation: k14 12s linear infinite; }
+    .e24 { animation: k24 12s linear infinite; }
+    .e43 { animation: k43 12s linear infinite; }
+    .e35 { animation: k35 12s linear infinite; }
+    .e45 { animation: k45 12s linear infinite; }
+  </style>
+
+  <defs>
+    <marker id="dn-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <rect x="2" y="2" width="896" height="436" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="868" height="48" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="34" class="title">Dinic's Maximum Flow (BFS Level Graph + Blocking Flow DFS)</text>
+  <text x="32" y="52" class="sub">Push blocking flows per BFS level graph with ptr[] pruning; d(T) jumps 3 -&gt; 4</text>
+  <rect x="596" y="24" width="162" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="677" y="42" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#bae6fd">O(V^2 E) | O(E sqrt V)</text>
+  <rect x="766" y="24" width="104" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="818" y="42" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#86efac">MaxFlow = 19</text>
+
+  <!-- Left Panel: 6-Vertex Level Graph -->
+  <rect x="16" y="72" width="520" height="300" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="94" class="sec">LEVEL GRAPH  (SOLID = L[v]=L[u]+1,  DASHED = SKIPPED)</text>
+
+  <!-- Min-Cut Divider (Phase 6: {S,2} | {1,3,4,T}) -->
+  <g class="p6">
+    <path d="M 150 144 L 210 202 L 260 258 L 260 356" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-dasharray="7 5"/>
+    <rect x="366" y="340" width="156" height="22" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="444" y="355" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#fca5a5">Min-Cut: 10+9 = 19</text>
+  </g>
+
+  <!-- Edges: S(72,222), 1(206,144), 2(206,300), 3(346,144), 4(346,300), T(480,222) -->
+  <line x1="93"  y1="210" x2="184" y2="156" class="e01" marker-end="url(#dn-arr)"/>
+  <line x1="93"  y1="234" x2="184" y2="288" class="e02" marker-end="url(#dn-arr)"/>
+  <line x1="206" y1="168" x2="206" y2="274" class="e12" marker-end="url(#dn-arr)"/>
+  <line x1="230" y1="144" x2="320" y2="144" class="e13" marker-end="url(#dn-arr)"/>
+  <line x1="223" y1="162" x2="328" y2="281" class="e14" marker-end="url(#dn-arr)"/>
+  <line x1="230" y1="300" x2="320" y2="300" class="e24" marker-end="url(#dn-arr)"/>
+  <line x1="346" y1="276" x2="346" y2="170" class="e43" marker-end="url(#dn-arr)"/>
+  <line x1="368" y1="156" x2="458" y2="210" class="e35" marker-end="url(#dn-arr)"/>
+  <line x1="368" y1="288" x2="458" y2="234" class="e45" marker-end="url(#dn-arr)"/>
+
+  <!-- Edge Flow/Cap Badges -->
+  <!-- 0->1 (10) -->
+  <rect x="104" y="156" width="44" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <g class="p1"><text x="126" y="168" class="elbl" fill="#cbd5e1">0/10</text></g>
+  <g class="p2"><text x="126" y="168" class="elbl" fill="#4ade80">10/10</text></g>
+  <g class="p3"><text x="126" y="168" class="elbl" fill="#4ade80">10/10</text></g>
+  <g class="p4"><text x="126" y="168" class="elbl" fill="#4ade80">10/10</text></g>
+  <g class="p5"><text x="126" y="168" class="elbl" fill="#4ade80">10/10</text></g>
+  <g class="p6"><text x="126" y="168" class="elbl" fill="#4ade80">10/10</text></g>
+
+  <!-- 0->2 (10) -->
+  <rect x="104" y="270" width="44" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <g class="p1"><text x="126" y="282" class="elbl" fill="#cbd5e1">0/10</text></g>
+  <g class="p2"><text x="126" y="282" class="elbl" fill="#cbd5e1">0/10</text></g>
+  <g class="p3"><text x="126" y="282" class="elbl" fill="#38bdf8">4/10</text></g>
+  <g class="p4"><text x="126" y="282" class="elbl" fill="#d8b4fe">4/10</text></g>
+  <g class="p5"><text x="126" y="282" class="elbl" fill="#fbbf24">9/10</text></g>
+  <g class="p6"><text x="126" y="282" class="elbl" fill="#bae6fd">9/10</text></g>
+
+  <!-- 1->2 (2) -->
+  <rect x="160" y="213" width="36" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <text x="178" y="225" class="elbl" fill="#64748b">0/2</text>
+
+  <!-- 1->3 (4) -->
+  <rect x="256" y="122" width="40" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <g class="p1"><text x="276" y="134" class="elbl" fill="#cbd5e1">0/4</text></g>
+  <g class="p2"><text x="276" y="134" class="elbl" fill="#4ade80">4/4</text></g>
+  <g class="p3"><text x="276" y="134" class="elbl" fill="#4ade80">4/4</text></g>
+  <g class="p4"><text x="276" y="134" class="elbl" fill="#4ade80">4/4</text></g>
+  <g class="p5"><text x="276" y="134" class="elbl" fill="#4ade80">4/4</text></g>
+  <g class="p6"><text x="276" y="134" class="elbl" fill="#4ade80">4/4</text></g>
+
+  <!-- 1->4 (8) -->
+  <rect x="256" y="213" width="40" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <g class="p1"><text x="276" y="225" class="elbl" fill="#cbd5e1">0/8</text></g>
+  <g class="p2"><text x="276" y="225" class="elbl" fill="#38bdf8">6/8</text></g>
+  <g class="p3"><text x="276" y="225" class="elbl" fill="#cbd5e1">6/8</text></g>
+  <g class="p4"><text x="276" y="225" class="elbl" fill="#cbd5e1">6/8</text></g>
+  <g class="p5"><text x="276" y="225" class="elbl" fill="#cbd5e1">6/8</text></g>
+  <g class="p6"><text x="276" y="225" class="elbl" fill="#cbd5e1">6/8</text></g>
+
+  <!-- 2->4 (9) -->
+  <rect x="256" y="306" width="40" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <g class="p1"><text x="276" y="318" class="elbl" fill="#cbd5e1">0/9</text></g>
+  <g class="p2"><text x="276" y="318" class="elbl" fill="#cbd5e1">0/9</text></g>
+  <g class="p3"><text x="276" y="318" class="elbl" fill="#38bdf8">4/9</text></g>
+  <g class="p4"><text x="276" y="318" class="elbl" fill="#d8b4fe">4/9</text></g>
+  <g class="p5"><text x="276" y="318" class="elbl" fill="#fbbf24">9/9</text></g>
+  <g class="p6"><text x="276" y="318" class="elbl" fill="#4ade80">9/9</text></g>
+
+  <!-- 4->3 (6) -->
+  <rect x="356" y="213" width="38" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <g class="p1"><text x="375" y="225" class="elbl" fill="#64748b">0/6</text></g>
+  <g class="p2"><text x="375" y="225" class="elbl" fill="#64748b">0/6</text></g>
+  <g class="p3"><text x="375" y="225" class="elbl" fill="#64748b">0/6</text></g>
+  <g class="p4"><text x="375" y="225" class="elbl" fill="#d8b4fe">0/6</text></g>
+  <g class="p5"><text x="375" y="225" class="elbl" fill="#fbbf24">5/6</text></g>
+  <g class="p6"><text x="375" y="225" class="elbl" fill="#bae6fd">5/6</text></g>
+
+  <!-- 3->5 (10) -->
+  <rect x="400" y="156" width="44" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <g class="p1"><text x="422" y="168" class="elbl" fill="#cbd5e1">0/10</text></g>
+  <g class="p2"><text x="422" y="168" class="elbl" fill="#38bdf8">4/10</text></g>
+  <g class="p3"><text x="422" y="168" class="elbl" fill="#cbd5e1">4/10</text></g>
+  <g class="p4"><text x="422" y="168" class="elbl" fill="#d8b4fe">4/10</text></g>
+  <g class="p5"><text x="422" y="168" class="elbl" fill="#fbbf24">9/10</text></g>
+  <g class="p6"><text x="422" y="168" class="elbl" fill="#bae6fd">9/10</text></g>
+
+  <!-- 4->5 (10) -->
+  <rect x="400" y="270" width="44" height="17" rx="4" fill="#172033" stroke="#334155"/>
+  <g class="p1"><text x="422" y="282" class="elbl" fill="#cbd5e1">0/10</text></g>
+  <g class="p2"><text x="422" y="282" class="elbl" fill="#38bdf8">6/10</text></g>
+  <g class="p3"><text x="422" y="282" class="elbl" fill="#4ade80">10/10</text></g>
+  <g class="p4"><text x="422" y="282" class="elbl" fill="#4ade80">10/10</text></g>
+  <g class="p5"><text x="422" y="282" class="elbl" fill="#4ade80">10/10</text></g>
+  <g class="p6"><text x="422" y="282" class="elbl" fill="#4ade80">10/10</text></g>
+
+  <!-- Vertices -->
+  <circle cx="72"  cy="222" r="21" fill="#14532d" stroke="#22c55e" stroke-width="2.4"/><text x="72"  y="227" class="nlbl">S</text>
+  <circle cx="206" cy="144" r="21" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="206" y="149" class="nlbl">1</text>
+  <circle cx="206" cy="300" r="21" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="206" y="305" class="nlbl">2</text>
+  <circle cx="346" cy="144" r="21" fill="#1e293b" stroke="#a855f7" stroke-width="2"/><text x="346" y="149" class="nlbl">3</text>
+  <circle cx="346" cy="300" r="21" fill="#1e293b" stroke="#a855f7" stroke-width="2"/><text x="346" y="305" class="nlbl">4</text>
+  <circle cx="480" cy="222" r="21" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/><text x="480" y="227" class="nlbl">T</text>
+
+  <!-- Dynamic BFS Level Pills -->
+  <!-- S: always L0 -->
+  <rect x="57" y="180" width="30" height="16" rx="4" fill="#14532d" stroke="#22c55e"/><text x="72" y="191" class="lvl" fill="#86efac">L0</text>
+  <!-- 2: always L1 -->
+  <rect x="191" y="328" width="30" height="16" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="206" y="339" class="lvl" fill="#bae6fd">L1</text>
+
+  <!-- Phase 1-3 levels: 1=L1, 3=L2, 4=L2, T=L3 -->
+  <g class="p1">
+    <rect x="191" y="102" width="30" height="16" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="206" y="113" class="lvl" fill="#bae6fd">L1</text>
+    <rect x="331" y="102" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="346" y="113" class="lvl" fill="#e9d5ff">L2</text>
+    <rect x="331" y="328" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="346" y="339" class="lvl" fill="#e9d5ff">L2</text>
+    <rect x="465" y="180" width="30" height="16" rx="4" fill="#1e293b" stroke="#38bdf8"/><text x="480" y="191" class="lvl" fill="#38bdf8">L3</text>
+  </g>
+  <g class="p2">
+    <rect x="191" y="102" width="30" height="16" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="206" y="113" class="lvl" fill="#bae6fd">L1</text>
+    <rect x="331" y="102" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="346" y="113" class="lvl" fill="#e9d5ff">L2</text>
+    <rect x="331" y="328" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="346" y="339" class="lvl" fill="#e9d5ff">L2</text>
+    <rect x="465" y="180" width="30" height="16" rx="4" fill="#1e293b" stroke="#38bdf8"/><text x="480" y="191" class="lvl" fill="#38bdf8">L3</text>
+  </g>
+  <g class="p3">
+    <rect x="191" y="102" width="30" height="16" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="206" y="113" class="lvl" fill="#bae6fd">L1</text>
+    <rect x="331" y="102" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="346" y="113" class="lvl" fill="#e9d5ff">L2</text>
+    <rect x="331" y="328" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="346" y="339" class="lvl" fill="#e9d5ff">L2</text>
+    <rect x="465" y="180" width="30" height="16" rx="4" fill="#1e293b" stroke="#38bdf8"/><text x="480" y="191" class="lvl" fill="#38bdf8">L3</text>
+  </g>
+
+  <!-- Phase 4-5 levels: 1=L3 (rev), 3=L3, 4=L2, T=L4 -->
+  <g class="p4">
+    <rect x="191" y="102" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="206" y="113" class="lvl" fill="#d8b4fe">L3</text>
+    <rect x="331" y="102" width="30" height="16" rx="4" fill="#451a03" stroke="#f59e0b"/><text x="346" y="113" class="lvl" fill="#fde68a">L3</text>
+    <rect x="331" y="328" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="346" y="339" class="lvl" fill="#e9d5ff">L2</text>
+    <rect x="465" y="180" width="30" height="16" rx="4" fill="#451a03" stroke="#f59e0b"/><text x="480" y="191" class="lvl" fill="#fbbf24">L4</text>
+  </g>
+  <g class="p5">
+    <rect x="191" y="102" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="206" y="113" class="lvl" fill="#d8b4fe">L3</text>
+    <rect x="331" y="102" width="30" height="16" rx="4" fill="#451a03" stroke="#f59e0b"/><text x="346" y="113" class="lvl" fill="#fde68a">L3</text>
+    <rect x="331" y="328" width="30" height="16" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="346" y="339" class="lvl" fill="#e9d5ff">L2</text>
+    <rect x="465" y="180" width="30" height="16" rx="4" fill="#451a03" stroke="#f59e0b"/><text x="480" y="191" class="lvl" fill="#fbbf24">L4</text>
+  </g>
+  <g class="p6">
+    <rect x="191" y="102" width="30" height="16" rx="4" fill="#450a0a" stroke="#ef4444"/><text x="206" y="113" class="lvl" fill="#fca5a5">--</text>
+    <rect x="331" y="102" width="30" height="16" rx="4" fill="#450a0a" stroke="#ef4444"/><text x="346" y="113" class="lvl" fill="#fca5a5">--</text>
+    <rect x="331" y="328" width="30" height="16" rx="4" fill="#450a0a" stroke="#ef4444"/><text x="346" y="339" class="lvl" fill="#fca5a5">--</text>
+    <rect x="465" y="180" width="30" height="16" rx="4" fill="#450a0a" stroke="#ef4444"/><text x="480" y="191" class="lvl" fill="#fca5a5">--</text>
+  </g>
+
+  <!-- Right Panel: Blocking Flow Phase Table -->
+  <rect x="548" y="72" width="336" height="300" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="564" y="94" class="sec">BLOCKING-FLOW PHASES  (d(T) INCREASES)</text>
+
+  <!-- Phase 1 Card -->
+  <rect x="564" y="106" width="304" height="104" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="576" y="124" class="mono" font-size="11" font-weight="700" fill="#38bdf8">PHASE 1: d(T) = 3  (Blocking Flow +14)</text>
+  <text x="576" y="144" class="mono" font-size="11" fill="#bae6fd">1a. S -&gt; 1 -&gt; 3 -&gt; T</text>
+  <text x="802" y="144" class="mono" font-size="11" fill="#4ade80">+4</text>
+  <text x="844" y="144" class="mono" font-size="11" fill="#cbd5e1">4</text>
+  <text x="576" y="166" class="mono" font-size="11" fill="#bae6fd">1b. S -&gt; 1 -&gt; 4 -&gt; T</text>
+  <text x="802" y="166" class="mono" font-size="11" fill="#4ade80">+6</text>
+  <text x="842" y="166" class="mono" font-size="11" fill="#cbd5e1">10</text>
+  <text x="576" y="188" class="mono" font-size="11" fill="#bae6fd">1c. S -&gt; 2 -&gt; 4 -&gt; T</text>
+  <text x="802" y="188" class="mono" font-size="11" fill="#4ade80">+4</text>
+  <text x="842" y="188" class="mono" font-size="11" fill="#f8fafc">14</text>
+
+  <!-- Phase 2 Card -->
+  <rect x="564" y="218" width="304" height="62" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="576" y="236" class="mono" font-size="11" font-weight="700" fill="#fbbf24">PHASE 2: d(T) = 4  (4-&gt;3 Unlocked! +5)</text>
+  <text x="576" y="260" class="mono" font-size="11" fill="#fde68a">2a. S -&gt; 2 -&gt; 4 -&gt; 3 -&gt; T</text>
+  <text x="802" y="260" class="mono" font-size="11" fill="#4ade80">+5</text>
+  <text x="842" y="260" class="mono" font-size="11" fill="#4ade80">19</text>
+
+  <!-- Active Card Outlines -->
+  <g class="p1"><rect x="564" y="106" width="304" height="104" rx="8" fill="none" stroke="#38bdf8" stroke-width="2"/></g>
+  <g class="p2"><rect x="564" y="106" width="304" height="104" rx="8" fill="none" stroke="#38bdf8" stroke-width="2"/></g>
+  <g class="p3"><rect x="564" y="106" width="304" height="104" rx="8" fill="none" stroke="#38bdf8" stroke-width="2"/></g>
+  <g class="p4"><rect x="564" y="218" width="304" height="62"  rx="8" fill="none" stroke="#a855f7" stroke-width="2"/></g>
+  <g class="p5"><rect x="564" y="218" width="304" height="62"  rx="8" fill="none" stroke="#f59e0b" stroke-width="2"/></g>
+
+  <!-- Invariant Box -->
+  <rect x="564" y="290" width="304" height="70" rx="8" fill="#111827" stroke="#334155"/>
+  <text x="576" y="309" class="mono" font-size="11" font-weight="700" fill="#4ade80">Why Dinic Beats Edmonds-Karp?</text>
+  <text x="576" y="327" class="sub">- ptr[u] prunes dead ends once per phase</text>
+  <text x="576" y="345" class="sub">- At most V-1 phases (O(sqrt V) bipartite)</text>
+
+  <!-- Legend -->
+  <rect x="16" y="378" width="868" height="22" rx="6" fill="#0f172a"/>
+  <rect x="28"  y="384" width="12" height="10" rx="2" fill="#38bdf8"/>
+  <text x="46"  y="393" class="legend">Phase 1 Blocking Flow</text>
+  <rect x="196" y="384" width="12" height="10" rx="2" fill="#a855f7"/>
+  <text x="214" y="393" class="legend">Phase 2 Re-Level</text>
+  <rect x="336" y="384" width="12" height="10" rx="2" fill="#f59e0b"/>
+  <text x="354" y="393" class="legend">Phase 2 Push (+5)</text>
+  <rect x="482" y="384" width="12" height="10" rx="2" fill="#22c55e"/>
+  <text x="500" y="393" class="legend">Saturated</text>
+  <rect x="582" y="384" width="12" height="10" rx="2" fill="#ef4444"/>
+  <text x="600" y="393" class="legend">Min-Cut {S,2} | {1,3,4,T}</text>
+
+  <!-- Bottom Narration and Progress -->
+  <rect x="16" y="404" width="868" height="28" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="429" x2="866" y2="429" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="34" y1="429" x2="866" y2="429" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="832" class="prog-bar"/>
+
+  <g class="p1"><rect x="24" y="408" width="66" height="17" rx="4" fill="#0c4a6e"/><text x="57" y="420" text-anchor="middle" class="step-pill" fill="#38bdf8">Step 1/6</text><text x="100" y="420" class="narr">Phase 1 BFS assigns levels L0={S}, L1={1,2}, L2={3,4}, L3={T}. Same-level 1-&gt;2 and 4-&gt;3 are ignored.</text></g>
+  <g class="p2"><rect x="24" y="408" width="66" height="17" rx="4" fill="#0c4a6e"/><text x="57" y="420" text-anchor="middle" class="step-pill" fill="#38bdf8">Step 2/6</text><text x="100" y="420" class="narr">Phase 1 DFS pushes S-&gt;1-&gt;3-&gt;T (+4) and S-&gt;1-&gt;4-&gt;T (+6) in one pass! Edges 0-&gt;1 and 1-&gt;3 saturate.</text></g>
+  <g class="p3"><rect x="24" y="408" width="66" height="17" rx="4" fill="#0c4a6e"/><text x="57" y="420" text-anchor="middle" class="step-pill" fill="#38bdf8">Step 3/6</text><text x="100" y="420" class="narr">Phase 1 DFS finishes with S-&gt;2-&gt;4-&gt;T (+4, saturating 4-&gt;T). ptr[4] prunes dead end; Flow = 14.</text></g>
+  <g class="p4"><rect x="24" y="408" width="66" height="17" rx="4" fill="#3b0764"/><text x="57" y="420" text-anchor="middle" class="step-pill" fill="#d8b4fe">Step 4/6</text><text x="100" y="420" class="narr">Phase 2 BFS re-levels residual graph: d(T) jumps 3 -&gt; 4! Edge 4-&gt;3 (L2-&gt;L3) unlocks as forward edge.</text></g>
+  <g class="p5"><rect x="24" y="408" width="66" height="17" rx="4" fill="#451a03"/><text x="57" y="420" text-anchor="middle" class="step-pill" fill="#fbbf24">Step 5/6</text><text x="100" y="420" class="narr">Phase 2 DFS sends S-&gt;2-&gt;4-&gt;3-&gt;T (+5), saturating 2-&gt;4. Blocking flow completes with Total Flow = 19!</text></g>
+  <g class="p6"><rect x="24" y="408" width="66" height="17" rx="4" fill="#14532d"/><text x="57" y="420" text-anchor="middle" class="step-pill" fill="#4ade80">Step 6/6</text><text x="100" y="420" class="narr">Phase 3 BFS cannot reach T -&gt; optimal! Min-Cut {S,2}|{1,3,4,T} = 0-&gt;1 (10) + 2-&gt;4 (9) = 19.</text></g>
+</svg>

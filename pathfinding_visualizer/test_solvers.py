@@ -10,8 +10,8 @@ _THIS_DIR = pathlib.Path(__file__).resolve().parent
 _REPO_ROOT = _THIS_DIR.parent
 if str(_THIS_DIR) not in sys.path:
     sys.path.insert(0, str(_THIS_DIR))
-if str(_REPO_ROOT / "algorithms" / "graphs" / "astar") not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT / "algorithms" / "graphs" / "astar"))
+if str(_REPO_ROOT / "algorithms" / "graphs" / "shortest_paths" / "astar") not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT / "algorithms" / "graphs" / "shortest_paths" / "astar"))
 
 from astar import astar_grid  # type: ignore[import-not-found]
 from presets import PRESET_BUILDERS, GridPreset, generate_random_preset
