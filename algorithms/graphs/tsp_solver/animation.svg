@@ -1,0 +1,498 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Held-Karp Bitmask DP animation comparing candidate paths into dp[1111][2] and closing optimal TSP tour 0 to 1 to 3 to 2 to 0 with cost 80">
+  <defs>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+    </marker>
+  </defs>
+
+  <style>
+    text {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      dominant-baseline: central;
+    }
+    .mono {
+      font-family: Consolas, "Cascadia Code", monospace;
+    }
+    .hdr-title { font-size: 16px; font-weight: 700; fill: #f8fafc; }
+    .hdr-sub   { font-size: 11.5px; fill: #94a3b8; }
+    .panel-hdr { font-size: 12px; font-weight: 700; fill: #cbd5e1; }
+    .tbl-hdr   { font-size: 10.5px; font-weight: 700; fill: #94a3b8; }
+    .tbl-mask  { font-size: 10.5px; fill: #cbd5e1; }
+    .tbl-val   { font-size: 11px; font-weight: 700; }
+    .node-lbl  { font-size: 14px; font-weight: 700; fill: #f8fafc; }
+    .wt-txt    { font-size: 11px; font-weight: 700; }
+    .legend-t  { font-size: 11px; fill: #cbd5e1; }
+    .step-pill { font-size: 11px; font-weight: 700; fill: #38bdf8; }
+    .nar-txt   { font-size: 12px; fill: #e2e8f0; }
+    .strip-txt { font-size: 11px; font-weight: 600; }
+
+    /* Step visibility windows (12s cycle, zero overlap between adjacent captions) */
+    @keyframes k-s1 { 0%, 15.8% { opacity: 1; } 16.2%, 100% { opacity: 0; } }
+    @keyframes k-s2 { 0%, 16.3% { opacity: 0; } 16.7%, 32.8% { opacity: 1; } 33.2%, 100% { opacity: 0; } }
+    @keyframes k-s3 { 0%, 33.3% { opacity: 0; } 33.7%, 51.8% { opacity: 1; } 52.2%, 100% { opacity: 0; } }
+    @keyframes k-s4 { 0%, 52.3% { opacity: 0; } 52.7%, 70.8% { opacity: 1; } 71.2%, 100% { opacity: 0; } }
+    @keyframes k-s5 { 0%, 71.3% { opacity: 0; } 71.7%, 84.8% { opacity: 1; } 85.2%, 100% { opacity: 0; } }
+    @keyframes k-s6 { 0%, 85.3% { opacity: 0; } 85.7%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+
+    .s1 { animation: k-s1 12s linear infinite; }
+    .s2 { animation: k-s2 12s linear infinite; }
+    .s3 { animation: k-s3 12s linear infinite; }
+    .s4 { animation: k-s4 12s linear infinite; }
+    .s5 { animation: k-s5 12s linear infinite; }
+    .s6 { animation: k-s6 12s linear infinite; }
+
+    /* Persistence windows */
+    @keyframes k-from-s2 { 0%, 16.3% { opacity: 0; } 16.7%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes k-from-s5 { 0%, 71.3% { opacity: 0; } 71.7%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes k-dash-1111-2 { 0%, 33.3% { opacity: 1; } 33.7%, 100% { opacity: 0; } }
+    @keyframes k-dash-s2 { 0%, 16.3% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes k-dash-s5 { 0%, 71.3% { opacity: 1; } 71.7%, 100% { opacity: 0; } }
+    @keyframes k-val65   { 0%, 52.3% { opacity: 0; } 52.7%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+
+    .from-s2     { animation: k-from-s2 12s linear infinite; }
+    .from-s5     { animation: k-from-s5 12s linear infinite; }
+    .dash-s2     { animation: k-dash-s2 12s linear infinite; }
+    .dash-s5     { animation: k-dash-s5 12s linear infinite; }
+    .dash-1111-2 { animation: k-dash-1111-2 12s linear infinite; }
+    .val65       { animation: k-val65 12s linear infinite; }
+
+    /* Graph edge animations */
+    @keyframes k-e01 {
+      0%, 15.8%    { stroke: #38bdf8; stroke-width: 3; }
+      16.7%, 32.8% { stroke: #22c55e; stroke-width: 3; }
+      33.7%, 51.8% { stroke: #334155; stroke-width: 1.8; }
+      52.7%, 99.5% { stroke: #22c55e; stroke-width: 3.4; }
+      100%         { stroke: #38bdf8; stroke-width: 3; }
+    }
+    @keyframes k-e02 {
+      0%, 15.8%    { stroke: #38bdf8; stroke-width: 3; }
+      16.7%, 70.8% { stroke: #334155; stroke-width: 1.8; }
+      71.7%, 84.8% { stroke: #38bdf8; stroke-width: 3.4; }
+      85.7%, 99.5% { stroke: #22c55e; stroke-width: 3.4; }
+      100%         { stroke: #38bdf8; stroke-width: 3; }
+    }
+    @keyframes k-e03 {
+      0%, 15.8%    { stroke: #38bdf8; stroke-width: 2.8; }
+      16.7%, 51.8% { stroke: #f59e0b; stroke-width: 2.8; }
+      52.7%, 70.8% { stroke: #334155; stroke-width: 1.6; }
+      71.7%, 84.8% { stroke: #ef4444; stroke-width: 2.8; }
+      85.7%, 100%  { stroke: #334155; stroke-width: 1.6; }
+    }
+    @keyframes k-e12 {
+      0%, 32.8%    { stroke: #334155; stroke-width: 1.6; }
+      33.7%, 51.8% { stroke: #38bdf8; stroke-width: 3.2; }
+      52.7%, 70.8% { stroke: #ef4444; stroke-width: 3.2; }
+      71.7%, 100%  { stroke: #334155; stroke-width: 1.6; }
+    }
+    @keyframes k-e13 {
+      0%, 15.8%    { stroke: #334155; stroke-width: 1.8; }
+      16.7%, 32.8% { stroke: #38bdf8; stroke-width: 3; }
+      33.7%, 51.8% { stroke: #f59e0b; stroke-width: 3; }
+      52.7%, 99.5% { stroke: #22c55e; stroke-width: 3.4; }
+      100%         { stroke: #334155; stroke-width: 1.8; }
+    }
+    @keyframes k-e23 {
+      0%, 51.8%    { stroke: #334155; stroke-width: 1.8; }
+      52.7%, 99.5% { stroke: #22c55e; stroke-width: 3.4; }
+      100%         { stroke: #334155; stroke-width: 1.8; }
+    }
+
+    .e01 { animation: k-e01 12s linear infinite; }
+    .e02 { animation: k-e02 12s linear infinite; }
+    .e03 { animation: k-e03 12s linear infinite; }
+    .e12 { animation: k-e12 12s linear infinite; }
+    .e13 { animation: k-e13 12s linear infinite; }
+    .e23 { animation: k-e23 12s linear infinite; }
+
+    /* Edge weight pill highlights for candidate comparison */
+    @keyframes k-pill-35 {
+      0%, 32.8%    { stroke: #334155; fill: #172033; }
+      33.7%, 51.8% { stroke: #38bdf8; fill: #0c4a6e; }
+      52.7%, 70.8% { stroke: #ef4444; fill: #450a0a; }
+      71.7%, 100%  { stroke: #334155; fill: #172033; }
+    }
+    @keyframes k-pill-30 {
+      0%, 51.8%    { stroke: #334155; fill: #172033; }
+      52.7%, 99.5% { stroke: #22c55e; fill: #14532d; }
+      100%         { stroke: #334155; fill: #172033; }
+    }
+    .pill-35 { animation: k-pill-35 12s linear infinite; }
+    .pill-30 { animation: k-pill-30 12s linear infinite; }
+
+    /* Graph node highlights */
+    @keyframes k-n1 {
+      0%, 32.8%    { fill: #0c4a6e; stroke: #38bdf8; }
+      33.7%, 51.8% { fill: #451a03; stroke: #f59e0b; }
+      52.7%, 70.8% { fill: #14532d; stroke: #22c55e; }
+      71.7%, 84.8% { fill: #1e293b; stroke: #64748b; }
+      85.7%, 99.5% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes k-n2 {
+      0%, 15.8%    { fill: #0c4a6e; stroke: #38bdf8; }
+      16.7%, 32.8% { fill: #1e293b; stroke: #475569; }
+      33.7%, 51.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      52.7%, 99.5% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes k-n3 {
+      0%, 32.8%    { fill: #0c4a6e; stroke: #38bdf8; }
+      33.7%, 51.8% { fill: #451a03; stroke: #f59e0b; }
+      52.7%, 70.8% { fill: #14532d; stroke: #22c55e; }
+      71.7%, 84.8% { fill: #450a0a; stroke: #ef4444; }
+      85.7%, 99.5% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+
+    .n1 { animation: k-n1 12s linear infinite; }
+    .n2 { animation: k-n2 12s linear infinite; }
+    .n3 { animation: k-n3 12s linear infinite; }
+
+    /* DP cell state fills and borders */
+    @keyframes k-c-base {
+      0%, 15.8%    { fill: #0c4a6e; stroke: #38bdf8; }
+      16.7%, 100%  { fill: #14532d; stroke: #22c55e; }
+    }
+    @keyframes k-c-0011-1 {
+      0%, 15.8%    { fill: #0c4a6e; stroke: #38bdf8; }
+      16.7%, 32.8% { fill: #451a03; stroke: #f59e0b; }
+      33.7%, 84.8% { fill: #17253b; stroke: #334155; }
+      85.7%, 99.5% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes k-c-s1 {
+      0%, 15.8%    { fill: #0c4a6e; stroke: #38bdf8; }
+      16.7%, 100%  { fill: #17253b; stroke: #334155; }
+    }
+    @keyframes k-c-s2 {
+      0%, 15.8%    { fill: #111827; stroke: #1e293b; }
+      16.7%, 32.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      33.7%, 100%  { fill: #17253b; stroke: #334155; }
+    }
+    @keyframes k-c-1011-1 {
+      0%, 15.8%    { fill: #111827; stroke: #1e293b; }
+      16.7%, 32.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      33.7%, 51.8% { fill: #451a03; stroke: #f59e0b; }
+      52.7%, 70.8% { fill: #450a0a; stroke: #ef4444; }
+      71.7%, 100%  { fill: #17253b; stroke: #334155; }
+    }
+    @keyframes k-c-1011-3 {
+      0%, 15.8%    { fill: #111827; stroke: #1e293b; }
+      16.7%, 32.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      33.7%, 51.8% { fill: #17253b; stroke: #334155; }
+      52.7%, 70.8% { fill: #451a03; stroke: #f59e0b; }
+      71.7%, 99.5% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #111827; stroke: #1e293b; }
+    }
+    @keyframes k-c-1111-1 {
+      0%, 70.8%    { fill: #111827; stroke: #1e293b; }
+      71.7%, 84.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      85.7%, 100%  { fill: #17253b; stroke: #334155; }
+    }
+    @keyframes k-c-1111-2 {
+      0%, 32.8%    { fill: #111827; stroke: #1e293b; }
+      33.7%, 51.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      52.7%, 99.5% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #111827; stroke: #1e293b; }
+    }
+    @keyframes k-c-1111-3 {
+      0%, 70.8%    { fill: #111827; stroke: #1e293b; }
+      71.7%, 84.8% { fill: #450a0a; stroke: #ef4444; }
+      85.7%, 100%  { fill: #17253b; stroke: #334155; }
+    }
+
+    .c-base   { animation: k-c-base 12s linear infinite; }
+    .c-0011-1 { animation: k-c-0011-1 12s linear infinite; }
+    .c-s1     { animation: k-c-s1 12s linear infinite; }
+    .c-s2     { animation: k-c-s2 12s linear infinite; }
+    .c-1011-1 { animation: k-c-1011-1 12s linear infinite; }
+    .c-1011-3 { animation: k-c-1011-3 12s linear infinite; }
+    .c-1111-1 { animation: k-c-1111-1 12s linear infinite; }
+    .c-1111-2 { animation: k-c-1111-2 12s linear infinite; }
+    .c-1111-3 { animation: k-c-1111-3 12s linear infinite; }
+
+    /* Moving source pointer sliding across dp[1011][u=1] -gt dp[1011][u=3] */
+    @keyframes k-src-ptr {
+      0%, 32.8%    { opacity: 0; transform: translateX(0px); }
+      33.7%, 51.8% { opacity: 1; transform: translateX(0px); }
+      52.7%, 70.8% { opacity: 1; transform: translateX(156px); }
+      71.7%, 100%  { opacity: 0; transform: translateX(156px); }
+    }
+    .src-ptr { animation: k-src-ptr 12s linear infinite; }
+
+    /* Target cell focus outline around dp[1111][2] during comparison */
+    @keyframes k-tgt-ptr {
+      0%, 32.8%    { opacity: 0; stroke: #38bdf8; }
+      33.7%, 51.8% { opacity: 1; stroke: #38bdf8; }
+      52.7%, 70.8% { opacity: 1; stroke: #22c55e; }
+      71.7%, 100%  { opacity: 0; stroke: #22c55e; }
+    }
+    .tgt-ptr { animation: k-tgt-ptr 12s linear infinite; }
+
+    /* Smooth bottom loop progress bar (width = 840px via stroke-dashoffset) */
+    @keyframes k-prog {
+      0%   { stroke-dashoffset: 840; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .prog-line {
+      stroke-dasharray: 840;
+      animation: k-prog 12s linear infinite;
+    }
+  </style>
+
+  <!-- Outer Dark Slate Canvas -->
+  <rect x="2" y="2" width="896" height="436" rx="14" fill="#0b1120" stroke="#334155" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <text x="24" y="31" class="hdr-title">Traveling Salesman Problem (Held-Karp Bitmask DP)</text>
+  <text x="24" y="51" class="hdr-sub">Exact minimum Hamiltonian tour from start = 0 via bitmask subsets and Bellman-Held-Karp relaxation</text>
+
+  <rect x="656" y="16" width="222" height="42" rx="8" fill="#131c31" stroke="#334155" stroke-width="1.2"/>
+  <text x="767" y="29" text-anchor="middle" class="mono" font-size="11" fill="#38bdf8">Time: O(n^2 · 2^(n-1))</text>
+  <text x="767" y="47" text-anchor="middle" class="mono" font-size="11" fill="#a855f7">Space: O(n · 2^n)</text>
+
+  <!-- Left Panel: 4-City Weighted Complete Graph -->
+  <rect x="20" y="72" width="356" height="268" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="36" y="92" class="panel-hdr">4-City Complete Graph</text>
+  <text x="360" y="92" text-anchor="end" class="mono" font-size="11" fill="#4ade80">start = 0</text>
+
+  <!-- Graph Edges (drawn beneath nodes and weight pills) -->
+  <!-- 0(108,140) - 1(288,140) w=10 -->
+  <line x1="108" y1="140" x2="288" y2="140" class="e01" stroke-linecap="round"/>
+  <!-- 1(288,140) - 3(288,264) w=25 -->
+  <line x1="288" y1="140" x2="288" y2="264" class="e13" stroke-linecap="round"/>
+  <!-- 2(108,264) - 3(288,264) w=30 -->
+  <line x1="108" y1="264" x2="288" y2="264" class="e23" stroke-linecap="round"/>
+  <!-- 0(108,140) - 2(108,264) w=15 -->
+  <line x1="108" y1="140" x2="108" y2="264" class="e02" stroke-linecap="round"/>
+  <!-- Diagonals: 0-3 w=20, 1-2 w=35 -->
+  <line x1="108" y1="140" x2="288" y2="264" class="e03" stroke-dasharray="5 4" stroke-linecap="round"/>
+  <line x1="288" y1="140" x2="108" y2="264" class="e12" stroke-dasharray="5 4" stroke-linecap="round"/>
+
+  <!-- Step 6 Directional Optimal Tour Arrows: 0 -> 1 -> 3 -> 2 -> 0 -->
+  <g class="s6" opacity="0">
+    <line x1="132" y1="140" x2="263" y2="140" stroke="#22c55e" stroke-width="3.4" marker-end="url(#arrow-green)"/>
+    <line x1="288" y1="164" x2="288" y2="239" stroke="#22c55e" stroke-width="3.4" marker-end="url(#arrow-green)"/>
+    <line x1="264" y1="264" x2="133" y2="264" stroke="#22c55e" stroke-width="3.4" marker-end="url(#arrow-green)"/>
+    <line x1="108" y1="240" x2="108" y2="165" stroke="#22c55e" stroke-width="3.4" marker-end="url(#arrow-green)"/>
+  </g>
+
+  <!-- Edge Weight Pills (placed cleanly away from nodes and diagonal crossing) -->
+  <rect x="183" y="112" width="30" height="18" rx="5" fill="#172033" stroke="#334155"/>
+  <text x="198" y="121" text-anchor="middle" class="mono wt-txt" fill="#e2e8f0">10</text>
+
+  <rect x="311" y="193" width="30" height="18" rx="5" fill="#172033" stroke="#334155"/>
+  <text x="326" y="202" text-anchor="middle" class="mono wt-txt" fill="#e2e8f0">25</text>
+
+  <rect x="183" y="274" width="30" height="18" rx="5" class="pill-30" stroke-width="1.2"/>
+  <text x="198" y="283" text-anchor="middle" class="mono wt-txt" fill="#f8fafc">30</text>
+
+  <rect x="55" y="193" width="30" height="18" rx="5" fill="#172033" stroke="#334155"/>
+  <text x="70" y="202" text-anchor="middle" class="mono wt-txt" fill="#e2e8f0">15</text>
+
+  <rect x="143" y="166" width="30" height="18" rx="5" fill="#172033" stroke="#334155"/>
+  <text x="158" y="175" text-anchor="middle" class="mono wt-txt" fill="#cbd5e1">20</text>
+
+  <rect x="223" y="166" width="30" height="18" rx="5" class="pill-35" stroke-width="1.2"/>
+  <text x="238" y="175" text-anchor="middle" class="mono wt-txt" fill="#f8fafc">35</text>
+
+  <!-- City Nodes (radius = 21) -->
+  <circle cx="108" cy="140" r="21" fill="#14532d" stroke="#22c55e" stroke-width="2.5"/>
+  <text x="108" y="140" text-anchor="middle" class="node-lbl">0</text>
+
+  <circle cx="288" cy="140" r="21" class="n1" stroke-width="2.5"/>
+  <text x="288" y="140" text-anchor="middle" class="node-lbl">1</text>
+
+  <circle cx="108" cy="264" r="21" class="n2" stroke-width="2.5"/>
+  <text x="108" y="264" text-anchor="middle" class="node-lbl">2</text>
+
+  <circle cx="288" cy="264" r="21" class="n3" stroke-width="2.5"/>
+  <text x="288" y="264" text-anchor="middle" class="node-lbl">3</text>
+
+  <!-- Bottom Strip inside Graph Panel -->
+  <rect x="34" y="304" width="328" height="26" rx="7" fill="#131c31" stroke="#334155"/>
+  <text x="198" y="317" text-anchor="middle" class="mono strip-txt s1" fill="#38bdf8">From 0: (0-&gt;1)=10, (0-&gt;2)=15, (0-&gt;3)=20</text>
+  <text x="198" y="317" text-anchor="middle" class="mono strip-txt s2" fill="#38bdf8">Size 3: 0-&gt;1-&gt;3 = 35  |  0-&gt;3-&gt;1 = 45</text>
+  <text x="198" y="317" text-anchor="middle" class="mono strip-txt s3" fill="#f59e0b">Cand A: 0-&gt;3-&gt;1-&gt;2 = 45 + 35 = 80</text>
+  <text x="198" y="317" text-anchor="middle" class="mono strip-txt s4" fill="#4ade80">Cand B: 0-&gt;1-&gt;3-&gt;2 = 35 + 30 = 65 &lt; 80</text>
+  <text x="198" y="317" text-anchor="middle" class="mono strip-txt s5" fill="#38bdf8">Close to 0: 65 + w(2,0)=15 = 80</text>
+  <text x="198" y="317" text-anchor="middle" class="mono strip-txt s6" fill="#4ade80">Optimal Tour: 0 -&gt; 1 -&gt; 3 -&gt; 2 -&gt; 0 = 80</text>
+
+  <!-- Right Panel: Held-Karp Bitmask DP Table -->
+  <rect x="392" y="72" width="488" height="268" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="408" y="92" class="panel-hdr">Held-Karp DP Table: dp[mask][u]</text>
+  <text x="862" y="92" text-anchor="end" class="mono" font-size="11" fill="#94a3b8">u = ending city</text>
+
+  <!-- Table Column Headers (y = 103..122) -->
+  <rect x="408" y="103" width="140" height="19" rx="4" fill="#172033"/>
+  <rect x="552" y="103" width="74"  height="19" rx="4" fill="#172033"/>
+  <rect x="630" y="103" width="74"  height="19" rx="4" fill="#172033"/>
+  <rect x="708" y="103" width="74"  height="19" rx="4" fill="#172033"/>
+  <rect x="786" y="103" width="74"  height="19" rx="4" fill="#172033"/>
+  <text x="478" y="112" text-anchor="middle" class="mono tbl-hdr">mask (subset)</text>
+  <text x="589" y="112" text-anchor="middle" class="mono tbl-hdr">u = 0</text>
+  <text x="667" y="112" text-anchor="middle" class="mono tbl-hdr">u = 1</text>
+  <text x="745" y="112" text-anchor="middle" class="mono tbl-hdr">u = 2</text>
+  <text x="823" y="112" text-anchor="middle" class="mono tbl-hdr">u = 3</text>
+
+  <!-- Row 0 (y=125): 0001 {0} -->
+  <rect x="408" y="125" width="140" height="20" rx="4" fill="#131c31" stroke="#1e293b"/>
+  <text x="478" y="135" text-anchor="middle" class="mono tbl-mask">0001 {0}</text>
+  <rect x="552" y="125" width="74" height="20" rx="4" class="c-base" stroke-width="1.2"/>
+  <text x="589" y="135" text-anchor="middle" class="mono tbl-val" fill="#f8fafc">0</text>
+  <rect x="630" y="125" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="667" y="135" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="708" y="125" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="745" y="135" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="786" y="125" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="823" y="135" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+
+  <!-- Row 1 (y=147): 0011 {0,1} -->
+  <rect x="408" y="147" width="140" height="20" rx="4" fill="#131c31" stroke="#1e293b"/>
+  <text x="478" y="157" text-anchor="middle" class="mono tbl-mask">0011 {0,1}</text>
+  <rect x="552" y="147" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="589" y="157" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="630" y="147" width="74" height="20" rx="4" class="c-0011-1" stroke-width="1.2"/>
+  <text x="667" y="157" text-anchor="middle" class="mono tbl-val" fill="#f8fafc">10</text>
+  <rect x="708" y="147" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="745" y="157" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="786" y="147" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="823" y="157" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+
+  <!-- Row 2 (y=169): 0101 {0,2} -->
+  <rect x="408" y="169" width="140" height="20" rx="4" fill="#131c31" stroke="#1e293b"/>
+  <text x="478" y="179" text-anchor="middle" class="mono tbl-mask">0101 {0,2}</text>
+  <rect x="552" y="169" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="589" y="179" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="630" y="169" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="667" y="179" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="708" y="169" width="74" height="20" rx="4" class="c-s1" stroke-width="1.2"/>
+  <text x="745" y="179" text-anchor="middle" class="mono tbl-val" fill="#e2e8f0">15</text>
+  <rect x="786" y="169" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="823" y="179" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+
+  <!-- Row 3 (y=191): 1001 {0,3} -->
+  <rect x="408" y="191" width="140" height="20" rx="4" fill="#131c31" stroke="#1e293b"/>
+  <text x="478" y="201" text-anchor="middle" class="mono tbl-mask">1001 {0,3}</text>
+  <rect x="552" y="191" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="589" y="201" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="630" y="191" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="667" y="201" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="708" y="191" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="745" y="201" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="786" y="191" width="74" height="20" rx="4" class="c-s1" stroke-width="1.2"/>
+  <text x="823" y="201" text-anchor="middle" class="mono tbl-val" fill="#e2e8f0">20</text>
+
+  <!-- Row 4 (y=213): 0111 {0,1,2} -->
+  <rect x="408" y="213" width="140" height="20" rx="4" fill="#131c31" stroke="#1e293b"/>
+  <text x="478" y="223" text-anchor="middle" class="mono tbl-mask">0111 {0,1,2}</text>
+  <rect x="552" y="213" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="589" y="223" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="630" y="213" width="74" height="20" rx="4" class="c-s2" stroke-width="1.2"/>
+  <text x="667" y="223" text-anchor="middle" class="mono tbl-val dash-s2" fill="#475569">-</text>
+  <text x="667" y="223" text-anchor="middle" class="mono tbl-val from-s2" fill="#e2e8f0">50</text>
+  <rect x="708" y="213" width="74" height="20" rx="4" class="c-s2" stroke-width="1.2"/>
+  <text x="745" y="223" text-anchor="middle" class="mono tbl-val dash-s2" fill="#475569">-</text>
+  <text x="745" y="223" text-anchor="middle" class="mono tbl-val from-s2" fill="#e2e8f0">45</text>
+  <rect x="786" y="213" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="823" y="223" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+
+  <!-- Row 5 (y=235): 1011 {0,1,3} -->
+  <rect x="408" y="235" width="140" height="20" rx="4" fill="#131c31" stroke="#1e293b"/>
+  <text x="478" y="245" text-anchor="middle" class="mono tbl-mask">1011 {0,1,3}</text>
+  <rect x="552" y="235" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="589" y="245" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="630" y="235" width="74" height="20" rx="4" class="c-1011-1" stroke-width="1.4"/>
+  <text x="667" y="245" text-anchor="middle" class="mono tbl-val dash-s2" fill="#475569">-</text>
+  <text x="667" y="245" text-anchor="middle" class="mono tbl-val from-s2" fill="#f8fafc">45</text>
+  <rect x="708" y="235" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="745" y="245" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="786" y="235" width="74" height="20" rx="4" class="c-1011-3" stroke-width="1.4"/>
+  <text x="823" y="245" text-anchor="middle" class="mono tbl-val dash-s2" fill="#475569">-</text>
+  <text x="823" y="245" text-anchor="middle" class="mono tbl-val from-s2" fill="#f8fafc">35</text>
+
+  <!-- Row 6 (y=257): 1101 {0,2,3} -->
+  <rect x="408" y="257" width="140" height="20" rx="4" fill="#131c31" stroke="#1e293b"/>
+  <text x="478" y="267" text-anchor="middle" class="mono tbl-mask">1101 {0,2,3}</text>
+  <rect x="552" y="257" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="589" y="267" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="630" y="257" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="667" y="267" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="708" y="257" width="74" height="20" rx="4" class="c-s2" stroke-width="1.2"/>
+  <text x="745" y="267" text-anchor="middle" class="mono tbl-val dash-s2" fill="#475569">-</text>
+  <text x="745" y="267" text-anchor="middle" class="mono tbl-val from-s2" fill="#e2e8f0">50</text>
+  <rect x="786" y="257" width="74" height="20" rx="4" class="c-s2" stroke-width="1.2"/>
+  <text x="823" y="267" text-anchor="middle" class="mono tbl-val dash-s2" fill="#475569">-</text>
+  <text x="823" y="267" text-anchor="middle" class="mono tbl-val from-s2" fill="#e2e8f0">45</text>
+
+  <!-- Row 7 (y=279): 1111 {0,1,2,3} -->
+  <rect x="408" y="279" width="140" height="20" rx="4" fill="#131c31" stroke="#1e293b"/>
+  <text x="478" y="289" text-anchor="middle" class="mono tbl-mask">1111 {0,1,2,3}</text>
+  <rect x="552" y="279" width="74" height="20" rx="4" fill="#111827" stroke="#1e293b"/>
+  <text x="589" y="289" text-anchor="middle" class="mono tbl-val" fill="#475569">-</text>
+  <rect x="630" y="279" width="74" height="20" rx="4" class="c-1111-1" stroke-width="1.2"/>
+  <text x="667" y="289" text-anchor="middle" class="mono tbl-val dash-s5" fill="#475569">-</text>
+  <text x="667" y="289" text-anchor="middle" class="mono tbl-val from-s5" fill="#e2e8f0">70</text>
+
+  <!-- Target cell dp[1111][2]: transitions '-' -> '80' (Step 3) -> '65' (Steps 4-6) -->
+  <rect x="708" y="279" width="74" height="20" rx="4" class="c-1111-2" stroke-width="1.6"/>
+  <text x="745" y="289" text-anchor="middle" class="mono tbl-val dash-1111-2" fill="#475569">-</text>
+  <text x="745" y="289" text-anchor="middle" class="mono tbl-val s3" fill="#bae6fd">80</text>
+  <text x="745" y="289" text-anchor="middle" class="mono tbl-val val65" fill="#86efac">65</text>
+
+  <rect x="786" y="279" width="74" height="20" rx="4" class="c-1111-3" stroke-width="1.2"/>
+  <text x="823" y="289" text-anchor="middle" class="mono tbl-val dash-s5" fill="#475569">-</text>
+  <text x="823" y="289" text-anchor="middle" class="mono tbl-val from-s5" fill="#e2e8f0">75</text>
+
+  <!-- Sliding Source Pointer Frame (dp[1011][1] -> dp[1011][3]) & Target Focus Frame (dp[1111][2]) -->
+  <rect x="630" y="235" width="74" height="20" rx="4" fill="none" stroke="#f59e0b" stroke-width="2.2" class="src-ptr"/>
+  <rect x="708" y="279" width="74" height="20" rx="4" fill="none" stroke="#38bdf8" stroke-width="2.2" class="tgt-ptr"/>
+
+  <!-- Live Candidate Transition Comparison Box inside DP Panel (y=304..330) -->
+  <rect x="408" y="304" width="452" height="26" rx="7" fill="#131c31" stroke="#334155"/>
+  <text x="634" y="317" text-anchor="middle" class="mono strip-txt s1" fill="#38bdf8">Base dp[0001][0] = 0  |  Expand 1-hop subsets from 0</text>
+  <text x="634" y="317" text-anchor="middle" class="mono strip-txt s2" fill="#38bdf8">dp[1011][1] = 20+25 = 45  |  dp[1011][3] = 10+25 = 35</text>
+  <text x="634" y="317" text-anchor="middle" class="mono strip-txt s3" fill="#f59e0b">Cand A (u=1 -&gt; 2): dp[1011][1]+w(1,2) = 45+35 = 80</text>
+  <text x="634" y="317" text-anchor="middle" class="mono strip-txt s4" fill="#4ade80">Cand B (u=3 -&gt; 2): 35+30 = 65 &lt; 80  (prune u=1, pick u=3)</text>
+  <text x="634" y="317" text-anchor="middle" class="mono strip-txt s5" fill="#38bdf8">Close: u=2 (65+15=80) beats u=3 (75+20=95); ties rev u=1 (80)</text>
+  <text x="634" y="317" text-anchor="middle" class="mono strip-txt s6" fill="#4ade80">Backtrack parent: 2 &lt;- 3 &lt;- 1 &lt;- 0  =&gt;  [0, 1, 3, 2, 0] = 80</text>
+
+  <!-- Color Legend Bar (y = 350..374) -->
+  <rect x="20" y="350" width="860" height="24" rx="7" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="34"  y="357" width="10" height="10" rx="2" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="51"  y="362" class="legend-t">Active / Evaluating</text>
+
+  <rect x="200" y="357" width="10" height="10" rx="2" fill="#451a03" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="217" y="362" class="legend-t">Reused DP State</text>
+
+  <rect x="360" y="357" width="10" height="10" rx="2" fill="#450a0a" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="377" y="362" class="legend-t">Pruned (Pricier Path)</text>
+
+  <rect x="545" y="357" width="10" height="10" rx="2" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="562" y="362" class="legend-t">Chosen / Optimal Tour</text>
+
+  <rect x="735" y="357" width="10" height="10" rx="2" fill="#111827" stroke="#475569" stroke-width="1.5"/>
+  <text x="752" y="362" class="legend-t">Idle / Unsettled</text>
+
+  <!-- Bottom Narration & Animated Progress Bar (y = 382..426) -->
+  <rect x="20" y="382" width="860" height="44" rx="10" fill="#11192b" stroke="#334155"/>
+
+  <rect x="30" y="389" width="76" height="22" rx="6" fill="#172033" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="68" y="400" text-anchor="middle" class="mono step-pill s1">Step 1/6</text>
+  <text x="68" y="400" text-anchor="middle" class="mono step-pill s2">Step 2/6</text>
+  <text x="68" y="400" text-anchor="middle" class="mono step-pill s3">Step 3/6</text>
+  <text x="68" y="400" text-anchor="middle" class="mono step-pill s4">Step 4/6</text>
+  <text x="68" y="400" text-anchor="middle" class="mono step-pill s5">Step 5/6</text>
+  <text x="68" y="400" text-anchor="middle" class="mono step-pill s6">Step 6/6</text>
+
+  <text x="120" y="400" class="nar-txt s1">Initialize dp[0001][0] = 0 and relax 1-edge subsets: {0,1}=10, {0,2}=15, {0,3}=20.</text>
+  <text x="120" y="400" class="nar-txt s2">Extend 2-city paths into 3-city subsets; notably dp[1011][1]=45 and dp[1011][3]=35.</text>
+  <text x="120" y="400" class="nar-txt s3">Evaluate Candidate A into (1111, 2) via u=1: dp[1011][1] + w(1,2) = 45 + 35 = 80.</text>
+  <text x="120" y="400" class="nar-txt s4">Evaluate Candidate B via u=3: 35 + w(3,2)=30 = 65 &lt; 80 -- prune u=1 (red), keep u=3 (green)!</text>
+  <text x="120" y="400" class="nar-txt s5">Close full mask 1111 back to 0: u=2 gives 65 + 15 = 80 (beats u=3 with 75 + 20 = 95).</text>
+  <text x="120" y="400" class="nar-txt s6">Trace parent pointers backward to reconstruct the optimal tour: 0 -&gt; 1 -&gt; 3 -&gt; 2 -&gt; 0 (Cost = 80).</text>
+
+  <!-- Progress Track & Animated Line -->
+  <line x1="30" y1="418" x2="870" y2="418" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+  <line x1="30" y1="418" x2="870" y2="418" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" class="prog-line"/>
+</svg>

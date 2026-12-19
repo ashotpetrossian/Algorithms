@@ -1,0 +1,565 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" width="900" height="450" role="img" aria-label="Z-Algorithm step-by-step animation showing Z-box [L, R) sliding window, mirror reuse z[i-L], explicit extensions past R, and live Z-array updates">
+  <defs>
+    <clipPath id="rBarClip">
+      <rect x="0" y="0" width="194" height="10" rx="5"/>
+    </clipPath>
+    <clipPath id="progClip">
+      <rect x="0" y="0" width="828" height="7" rx="3.5"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    text {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .mono {
+      font-family: Consolas, "Cascadia Code", "Fira Code", monospace;
+    }
+    .h1 { font-size: 15.5px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 11.5px; fill: #94a3b8; }
+    .sec { font-size: 13px; font-weight: 700; fill: #f8fafc; }
+    .idx { font-size: 11px; fill: #64748b; text-anchor: middle; }
+    .ch { font-size: 15px; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .zv { font-size: 14px; font-weight: 700; text-anchor: middle; }
+    .badge { font-size: 11px; font-weight: 600; text-anchor: middle; }
+    .case-h { font-size: 11.5px; font-weight: 700; text-anchor: start; }
+    .case-f { font-size: 11px; fill: #e2e8f0; }
+    .lbl { font-size: 11.5px; font-weight: 600; fill: #94a3b8; text-anchor: middle; }
+    .stat-k { font-size: 11px; fill: #94a3b8; }
+    .stat-v { font-size: 11.5px; font-weight: 700; text-anchor: end; }
+    .leg { font-size: 11px; fill: #cbd5e1; }
+    .cap { font-size: 12px; fill: #e2e8f0; }
+
+    /* Disjoint 6-step visibility windows over 12s cycle */
+    @keyframes vis1 {
+      0% { opacity: 0; }
+      1.5%, 14.8% { opacity: 1; }
+      16.2%, 100% { opacity: 0; }
+    }
+    @keyframes vis2 {
+      0%, 16.8% { opacity: 0; }
+      18.2%, 31.5% { opacity: 1; }
+      32.8%, 100% { opacity: 0; }
+    }
+    @keyframes vis3 {
+      0%, 33.5% { opacity: 0; }
+      34.8%, 48.2% { opacity: 1; }
+      49.5%, 100% { opacity: 0; }
+    }
+    @keyframes vis4 {
+      0%, 50.2% { opacity: 0; }
+      51.5%, 64.8% { opacity: 1; }
+      66.2%, 100% { opacity: 0; }
+    }
+    @keyframes vis5 {
+      0%, 66.8% { opacity: 0; }
+      68.2%, 81.5% { opacity: 1; }
+      82.8%, 100% { opacity: 0; }
+    }
+    @keyframes vis6 {
+      0%, 83.5% { opacity: 0; }
+      84.8%, 98.0% { opacity: 1; }
+      99.4%, 100% { opacity: 0; }
+    }
+
+    /* Cumulative Z-array cells stay visible once settled */
+    @keyframes zShow1 {
+      0% { opacity: 0; }
+      1.5%, 98.0% { opacity: 1; }
+      99.4%, 100% { opacity: 0; }
+    }
+    @keyframes zShow2 {
+      0%, 16.8% { opacity: 0; }
+      18.2%, 98.0% { opacity: 1; }
+      99.4%, 100% { opacity: 0; }
+    }
+    @keyframes zShow3 {
+      0%, 33.5% { opacity: 0; }
+      34.8%, 98.0% { opacity: 1; }
+      99.4%, 100% { opacity: 0; }
+    }
+    @keyframes zShow4 {
+      0%, 50.2% { opacity: 0; }
+      51.5%, 98.0% { opacity: 1; }
+      99.4%, 100% { opacity: 0; }
+    }
+    @keyframes zShow5 {
+      0%, 66.8% { opacity: 0; }
+      68.2%, 98.0% { opacity: 1; }
+      99.4%, 100% { opacity: 0; }
+    }
+    @keyframes zShow6 {
+      0%, 83.5% { opacity: 0; }
+      84.8%, 98.0% { opacity: 1; }
+      99.4%, 100% { opacity: 0; }
+    }
+
+    /* Sliding pointer i (44px per cell) */
+    @keyframes ptrMove {
+      0%, 14.8%   { transform: translateX(132px); }
+      18.2%, 31.5% { transform: translateX(176px); }
+      34.8%, 48.2% { transform: translateX(220px); }
+      51.5%, 64.8% { transform: translateX(352px); }
+      68.2%, 81.5% { transform: translateX(396px); }
+      84.8%, 98.0% { transform: translateX(484px); }
+      100%         { transform: translateX(132px); }
+    }
+
+    /* Sliding Z-box brackets [L, R) */
+    @keyframes boxL {
+      0%, 14.8%   { transform: translateX(44px); }
+      18.2%, 48.2% { transform: translateX(176px); }
+      51.5%, 64.8% { transform: translateX(352px); }
+      68.2%, 98.0% { transform: translateX(396px); }
+      100%         { transform: translateX(44px); }
+    }
+    @keyframes boxR {
+      0%, 14.8%   { transform: translateX(88px); }
+      18.2%, 48.2% { transform: translateX(308px); }
+      51.5%, 64.8% { transform: translateX(440px); }
+      68.2%, 98.0% { transform: translateX(484px); }
+      100%         { transform: translateX(88px); }
+    }
+    @keyframes boxFill {
+      0%, 14.8%   { transform: translateX(44px) scaleX(1); }
+      18.2%, 48.2% { transform: translateX(176px) scaleX(3); }
+      51.5%, 64.8% { transform: translateX(352px) scaleX(2); }
+      68.2%, 98.0% { transform: translateX(396px) scaleX(2); }
+      100%         { transform: translateX(44px) scaleX(1); }
+    }
+    @keyframes prefixBand {
+      0%, 14.8%   { transform: scaleX(1); }
+      18.2%, 48.2% { transform: scaleX(3); }
+      51.5%, 98.0% { transform: scaleX(2); }
+      100%         { transform: scaleX(1); }
+    }
+    @keyframes rBarScale {
+      0%, 14.8%   { transform: scaleX(0.167); }
+      18.2%, 48.2% { transform: scaleX(0.583); }
+      51.5%, 64.8% { transform: scaleX(0.833); }
+      68.2%, 98.0% { transform: scaleX(0.917); }
+      100%         { transform: scaleX(0.167); }
+    }
+    @keyframes progScale {
+      0%   { transform: scaleX(0.02); }
+      98%  { transform: scaleX(1); }
+      100% { transform: scaleX(0.02); }
+    }
+
+    .s1 { animation: vis1 12s ease-in-out infinite; }
+    .s2 { animation: vis2 12s ease-in-out infinite; }
+    .s3 { animation: vis3 12s ease-in-out infinite; }
+    .s4 { animation: vis4 12s ease-in-out infinite; }
+    .s5 { animation: vis5 12s ease-in-out infinite; }
+    .s6 { animation: vis6 12s ease-in-out infinite; }
+
+    .zg1 { animation: zShow1 12s ease-in-out infinite; }
+    .zg2 { animation: zShow2 12s ease-in-out infinite; }
+    .zg3 { animation: zShow3 12s ease-in-out infinite; }
+    .zg4 { animation: zShow4 12s ease-in-out infinite; }
+    .zg5 { animation: zShow5 12s ease-in-out infinite; }
+    .zg6 { animation: zShow6 12s ease-in-out infinite; }
+
+    .ptr-i    { animation: ptrMove 12s ease-in-out infinite; }
+    .zbox-l   { animation: boxL 12s ease-in-out infinite; }
+    .zbox-r   { animation: boxR 12s ease-in-out infinite; }
+    .zbox-bg  { transform-origin: 0 0; animation: boxFill 12s ease-in-out infinite; }
+    .pref-bg  { transform-origin: 0 0; animation: prefixBand 12s ease-in-out infinite; }
+    .r-fill   { transform-origin: 0 0; animation: rBarScale 12s ease-in-out infinite; }
+    .prog     { transform-origin: 0 0; animation: progScale 12s linear infinite; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="2" y="2" width="896" height="446" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Section 1: Top Header Bar -->
+  <rect x="20" y="12" width="860" height="50" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="36" y="34" class="h1">Z-Algorithm: O(n) Prefix Matching via Z-Box [L, R)</text>
+  <text x="36" y="52" class="sub">Input s = &quot;aabcaabxaaaz&quot; (n = 12)  |  Mirror z[i - L] inside [L, R), extend explicitly only past R</text>
+  <rect x="664" y="23" width="98" height="28" rx="14" fill="#0c2d48" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="713" y="41" class="badge" fill="#38bdf8">Time: O(n)</text>
+  <rect x="772" y="23" width="94" height="28" rx="14" fill="#14332a" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="819" y="41" class="badge" fill="#4ade80">Space: O(n)</text>
+
+  <!-- Section 2: Main Visual Stage -->
+  <rect x="20" y="72" width="606" height="282" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="36" y="92" class="sec">String s &amp; Live Z-Array</text>
+  <text x="610" y="92" class="sub" text-anchor="end">Rightmost match window [L, R)</text>
+
+  <!-- Row Labels -->
+  <text x="48" y="156" class="lbl mono">i</text>
+  <text x="48" y="187" class="lbl mono">s[i]</text>
+  <text x="48" y="251" class="lbl mono">z[i]</text>
+
+  <!-- Index Row 0..11 -->
+  <text x="97"  y="156" class="idx mono">0</text>
+  <text x="141" y="156" class="idx mono">1</text>
+  <text x="185" y="156" class="idx mono">2</text>
+  <text x="229" y="156" class="idx mono">3</text>
+  <text x="273" y="156" class="idx mono">4</text>
+  <text x="317" y="156" class="idx mono">5</text>
+  <text x="361" y="156" class="idx mono">6</text>
+  <text x="405" y="156" class="idx mono">7</text>
+  <text x="449" y="156" class="idx mono">8</text>
+  <text x="493" y="156" class="idx mono">9</text>
+  <text x="537" y="156" class="idx mono">10</text>
+  <text x="581" y="156" class="idx mono">11</text>
+
+  <!-- Layer 1: Base s[i] Cells -->
+  <g stroke="#475569" stroke-width="1.2" fill="#1e293b">
+    <rect x="78"  y="163" width="38" height="38" rx="6"/>
+    <rect x="122" y="163" width="38" height="38" rx="6"/>
+    <rect x="166" y="163" width="38" height="38" rx="6"/>
+    <rect x="210" y="163" width="38" height="38" rx="6"/>
+    <rect x="254" y="163" width="38" height="38" rx="6"/>
+    <rect x="298" y="163" width="38" height="38" rx="6"/>
+    <rect x="342" y="163" width="38" height="38" rx="6"/>
+    <rect x="386" y="163" width="38" height="38" rx="6"/>
+    <rect x="430" y="163" width="38" height="38" rx="6"/>
+    <rect x="474" y="163" width="38" height="38" rx="6"/>
+    <rect x="518" y="163" width="38" height="38" rx="6"/>
+    <rect x="562" y="163" width="38" height="38" rx="6"/>
+  </g>
+
+  <!-- Layer 2: Prefix Reference & Z-Box Translucent Bands -->
+  <g transform="translate(75, 159)">
+    <rect x="0" y="0" width="44" height="46" fill="#22c55e" fill-opacity="0.14" class="pref-bg"/>
+    <rect x="0" y="0" width="44" height="46" fill="#38bdf8" fill-opacity="0.16" class="zbox-bg"/>
+  </g>
+
+  <!-- Layer 3: Per-Step Cell Highlights (disjoint) -->
+  <g class="s1">
+    <rect x="78"  y="163" width="38" height="38" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+    <rect x="122" y="163" width="38" height="38" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5"/>
+    <rect x="210" y="163" width="38" height="38" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+  </g>
+  <g class="s2">
+    <rect x="78"  y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.6"/>
+    <rect x="122" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.6"/>
+    <rect x="166" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.6"/>
+    <rect x="210" y="163" width="38" height="38" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+    <rect x="254" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="298" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="342" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="386" y="163" width="38" height="38" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+  </g>
+  <g class="s3">
+    <rect x="78"  y="163" width="38" height="38" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.4"/>
+    <rect x="122" y="163" width="38" height="38" rx="6" fill="#15803d" stroke="#4ade80" stroke-width="2.0"/>
+    <rect x="166" y="163" width="38" height="38" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.4"/>
+    <rect x="254" y="163" width="38" height="38" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.4"/>
+    <rect x="298" y="163" width="38" height="38" rx="6" fill="#15803d" stroke="#4ade80" stroke-width="2.0"/>
+    <rect x="342" y="163" width="38" height="38" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.4"/>
+  </g>
+  <g class="s4">
+    <rect x="78"  y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.6"/>
+    <rect x="122" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.6"/>
+    <rect x="166" y="163" width="38" height="38" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+    <rect x="430" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="474" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="518" y="163" width="38" height="38" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+  </g>
+  <g class="s5">
+    <rect x="78"  y="163" width="38" height="38" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="122" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="166" y="163" width="38" height="38" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+    <rect x="474" y="163" width="38" height="38" rx="6" fill="#15803d" stroke="#4ade80" stroke-width="2.0"/>
+    <rect x="518" y="163" width="38" height="38" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="2.0"/>
+    <rect x="562" y="163" width="38" height="38" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+  </g>
+  <g class="s6">
+    <rect x="78"  y="163" width="38" height="38" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="122" y="163" width="38" height="38" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="474" y="163" width="38" height="38" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="518" y="163" width="38" height="38" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="562" y="163" width="38" height="38" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+  </g>
+
+  <!-- Layer 4: String s Characters -->
+  <g class="ch mono">
+    <text x="97"  y="188">a</text>
+    <text x="141" y="188">a</text>
+    <text x="185" y="188">b</text>
+    <text x="229" y="188">c</text>
+    <text x="273" y="188">a</text>
+    <text x="317" y="188">a</text>
+    <text x="361" y="188">b</text>
+    <text x="405" y="188">x</text>
+    <text x="449" y="188">a</text>
+    <text x="493" y="188">a</text>
+    <text x="537" y="188">a</text>
+    <text x="581" y="188">z</text>
+  </g>
+
+  <!-- Layer 5: Unscaled Sliding Z-Box Brackets [L and R) -->
+  <g transform="translate(75, 159)">
+    <g class="zbox-l">
+      <path d="M 8 0 L 0 0 L 0 46 L 8 46" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="0" y="59" class="badge mono" fill="#38bdf8">L</text>
+    </g>
+    <g class="zbox-r">
+      <path d="M -8 0 L 0 0 L 0 46 L -8 46" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="0" y="59" class="badge mono" fill="#38bdf8">R</text>
+    </g>
+  </g>
+
+  <!-- Layer 6: Per-Step Arcs & Action Badges -->
+  <g class="s1">
+    <rect x="86" y="102" width="154" height="20" rx="10" fill="#450a0a" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="163" y="116" class="badge mono" fill="#fecaca">s[0]=&apos;a&apos; != s[3]=&apos;c&apos;</text>
+    <path d="M 97 139 Q 163 116 229 139" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3"/>
+    <polygon points="229,144 225,137 233,137" fill="#ef4444"/>
+  </g>
+  <g class="s2">
+    <rect x="132" y="102" width="194" height="20" rx="10" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="229" y="116" class="badge mono" fill="#fde68a">Extend R: s[0..2]==s[4..6]</text>
+    <path d="M 141 139 Q 229 114 317 139" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 3"/>
+    <polygon points="317,144 313,137 321,137" fill="#f59e0b"/>
+  </g>
+  <g class="s3">
+    <rect x="131" y="102" width="196" height="20" rx="10" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="229" y="116" class="badge mono" fill="#bbf7d0">Mirror: z[5]=min(2,z[1])=1</text>
+    <path d="M 141 139 Q 229 114 317 139" fill="none" stroke="#22c55e" stroke-width="2.4"/>
+    <polygon points="317,144 313,137 321,137" fill="#22c55e"/>
+  </g>
+  <g class="s4">
+    <rect x="198" y="102" width="194" height="20" rx="10" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="295" y="116" class="badge mono" fill="#fde68a">Extend R: s[0..1]==s[8..9]</text>
+    <path d="M 119 139 Q 295 112 471 139" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 3"/>
+    <polygon points="471,144 467,137 475,137" fill="#f59e0b"/>
+  </g>
+  <g class="s5">
+    <rect x="189" y="102" width="256" height="20" rx="10" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="317" y="116" class="badge mono" fill="#bbf7d0">Mirror min=1 + Extend s[1]==s[10]</text>
+    <path d="M 141 139 Q 317 114 493 139" fill="none" stroke="#22c55e" stroke-width="2.2"/>
+    <polygon points="493,144 489,137 497,137" fill="#22c55e"/>
+    <path d="M 493 139 Q 515 123 537 139" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2"/>
+    <polygon points="537,144 533,137 541,137" fill="#f59e0b"/>
+  </g>
+  <g class="s6">
+    <rect x="196" y="102" width="292" height="20" rx="10" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="342" y="116" class="badge mono" fill="#bbf7d0">Complete: R moved only right (11 &lt;= 12)</text>
+  </g>
+
+  <!-- Layer 7: Base z[i] Slots (Unfilled placeholders) -->
+  <g stroke="#334155" stroke-width="1.2" fill="#0b1120">
+    <rect x="78"  y="228" width="38" height="36" rx="6"/>
+    <rect x="122" y="228" width="38" height="36" rx="6"/>
+    <rect x="166" y="228" width="38" height="36" rx="6"/>
+    <rect x="210" y="228" width="38" height="36" rx="6"/>
+    <rect x="254" y="228" width="38" height="36" rx="6"/>
+    <rect x="298" y="228" width="38" height="36" rx="6"/>
+    <rect x="342" y="228" width="38" height="36" rx="6"/>
+    <rect x="386" y="228" width="38" height="36" rx="6"/>
+    <rect x="430" y="228" width="38" height="36" rx="6"/>
+    <rect x="474" y="228" width="38" height="36" rx="6"/>
+    <rect x="518" y="228" width="38" height="36" rx="6"/>
+    <rect x="562" y="228" width="38" height="36" rx="6"/>
+  </g>
+  <g class="zv mono" fill="#475569">
+    <text x="97"  y="251">-</text>
+    <text x="141" y="251">-</text>
+    <text x="185" y="251">-</text>
+    <text x="229" y="251">-</text>
+    <text x="273" y="251">-</text>
+    <text x="317" y="251">-</text>
+    <text x="361" y="251">-</text>
+    <text x="405" y="251">-</text>
+    <text x="449" y="251">-</text>
+    <text x="493" y="251">-</text>
+    <text x="537" y="251">-</text>
+    <text x="581" y="251">-</text>
+  </g>
+
+  <!-- Cumulative Settled Z-Array Values -->
+  <g class="zg1">
+    <rect x="78"  y="228" width="38" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+    <text x="97"  y="251" class="zv mono" fill="#94a3b8">0</text>
+    <rect x="122" y="228" width="38" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="141" y="251" class="zv mono" fill="#7dd3fc">1</text>
+    <rect x="166" y="228" width="38" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+    <text x="185" y="251" class="zv mono" fill="#94a3b8">0</text>
+    <rect x="210" y="228" width="38" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+    <text x="229" y="251" class="zv mono" fill="#94a3b8">0</text>
+  </g>
+  <g class="zg2">
+    <rect x="254" y="228" width="38" height="36" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.6"/>
+    <text x="273" y="251" class="zv mono" fill="#fde68a">3</text>
+  </g>
+  <g class="zg3">
+    <rect x="298" y="228" width="38" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <text x="317" y="251" class="zv mono" fill="#86efac">1</text>
+  </g>
+  <g class="zg4">
+    <rect x="342" y="228" width="38" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+    <text x="361" y="251" class="zv mono" fill="#94a3b8">0</text>
+    <rect x="386" y="228" width="38" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+    <text x="405" y="251" class="zv mono" fill="#94a3b8">0</text>
+    <rect x="430" y="228" width="38" height="36" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.6"/>
+    <text x="449" y="251" class="zv mono" fill="#fde68a">2</text>
+  </g>
+  <g class="zg5">
+    <rect x="474" y="228" width="38" height="36" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.6"/>
+    <text x="493" y="251" class="zv mono" fill="#fde68a">2</text>
+  </g>
+  <g class="zg6">
+    <rect x="518" y="228" width="38" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.4"/>
+    <text x="537" y="251" class="zv mono" fill="#86efac">1</text>
+    <rect x="562" y="228" width="38" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+    <text x="581" y="251" class="zv mono" fill="#94a3b8">0</text>
+  </g>
+
+  <!-- Layer 8: Sliding Pointer i Badge -->
+  <g class="ptr-i">
+    <polygon points="97,268 91,275 103,275" fill="#a855f7"/>
+    <rect x="83" y="275" width="28" height="20" rx="10" fill="#581c87" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="97" y="289" class="badge mono" fill="#f3e8ff">i</text>
+  </g>
+
+  <!-- Legend Strip inside Stage Bottom -->
+  <line x1="34" y1="310" x2="612" y2="310" stroke="#1e293b" stroke-width="1.2"/>
+  <rect x="36"  y="324" width="11" height="11" rx="2.5" fill="#38bdf8"/>
+  <text x="53"  y="333" class="leg">Z-box [L, R)</text>
+  <rect x="152" y="324" width="11" height="11" rx="2.5" fill="#22c55e"/>
+  <text x="169" y="333" class="leg">Mirror z[i-L]</text>
+  <rect x="274" y="324" width="11" height="11" rx="2.5" fill="#f59e0b"/>
+  <text x="291" y="333" class="leg">Extend R</text>
+  <rect x="374" y="324" width="11" height="11" rx="2.5" fill="#ef4444"/>
+  <text x="391" y="333" class="leg">Mismatch</text>
+  <rect x="476" y="324" width="11" height="11" rx="2.5" fill="#a855f7"/>
+  <text x="493" y="333" class="leg">Pointer i</text>
+
+  <!-- Section 3: Live Auxiliary State Panel (Right) -->
+  <rect x="638" y="72" width="242" height="282" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="654" y="92" class="sec">Live Algorithm State</text>
+  <line x1="652" y1="103" x2="866" y2="103" stroke="#1e293b" stroke-width="1.2"/>
+
+  <!-- Stat Tiles (2x2) -->
+  <rect x="652" y="113" width="102" height="30" rx="6" fill="#171f33" stroke="#334155"/>
+  <text x="662" y="132" class="stat-k mono">i</text>
+  <rect x="762" y="113" width="104" height="30" rx="6" fill="#171f33" stroke="#334155"/>
+  <text x="770" y="132" class="stat-k mono">[L,R)</text>
+  <rect x="652" y="149" width="102" height="30" rx="6" fill="#171f33" stroke="#334155"/>
+  <text x="662" y="168" class="stat-k mono">i-L</text>
+  <rect x="762" y="149" width="104" height="30" rx="6" fill="#171f33" stroke="#334155"/>
+  <text x="770" y="168" class="stat-k mono">R-i</text>
+
+  <!-- Stat Values per Step (disjoint) -->
+  <g class="s1">
+    <text x="744" y="132" class="stat-v mono" fill="#c084fc">3</text>
+    <text x="857" y="132" class="stat-v mono" fill="#38bdf8">[1,2)</text>
+    <text x="744" y="168" class="stat-v mono" fill="#64748b">-</text>
+    <text x="857" y="168" class="stat-v mono" fill="#64748b">-</text>
+  </g>
+  <g class="s2">
+    <text x="744" y="132" class="stat-v mono" fill="#c084fc">4</text>
+    <text x="857" y="132" class="stat-v mono" fill="#38bdf8">[4,7)</text>
+    <text x="744" y="168" class="stat-v mono" fill="#64748b">-</text>
+    <text x="857" y="168" class="stat-v mono" fill="#64748b">-</text>
+  </g>
+  <g class="s3">
+    <text x="744" y="132" class="stat-v mono" fill="#c084fc">5</text>
+    <text x="857" y="132" class="stat-v mono" fill="#38bdf8">[4,7)</text>
+    <text x="744" y="168" class="stat-v mono" fill="#4ade80">1</text>
+    <text x="857" y="168" class="stat-v mono" fill="#fbbf24">2</text>
+  </g>
+  <g class="s4">
+    <text x="744" y="132" class="stat-v mono" fill="#c084fc">8</text>
+    <text x="857" y="132" class="stat-v mono" fill="#38bdf8">[8,10)</text>
+    <text x="744" y="168" class="stat-v mono" fill="#64748b">-</text>
+    <text x="857" y="168" class="stat-v mono" fill="#64748b">-</text>
+  </g>
+  <g class="s5">
+    <text x="744" y="132" class="stat-v mono" fill="#c084fc">9</text>
+    <text x="857" y="132" class="stat-v mono" fill="#38bdf8">[9,11)</text>
+    <text x="744" y="168" class="stat-v mono" fill="#4ade80">1</text>
+    <text x="857" y="168" class="stat-v mono" fill="#fbbf24">1</text>
+  </g>
+  <g class="s6">
+    <text x="744" y="132" class="stat-v mono" fill="#c084fc">11</text>
+    <text x="857" y="132" class="stat-v mono" fill="#38bdf8">[9,11)</text>
+    <text x="744" y="168" class="stat-v mono" fill="#64748b">-</text>
+    <text x="857" y="168" class="stat-v mono" fill="#64748b">-</text>
+  </g>
+
+  <!-- Active Case & Formula Box -->
+  <rect x="652" y="191" width="214" height="86" rx="8" fill="#171f33" stroke="#334155"/>
+  <g class="s1">
+    <text x="662" y="212" class="case-h" fill="#f87171">i &gt;= R (3 &gt;= 2): Outside</text>
+    <text x="662" y="235" class="case-f mono">s[0]=&apos;a&apos; != s[3]=&apos;c&apos;</text>
+    <text x="662" y="258" class="sub">z[3] = 0; [1, 2) unchanged</text>
+  </g>
+  <g class="s2">
+    <text x="662" y="212" class="case-h" fill="#fbbf24">i &gt;= R (4 &gt;= 2): Extend R</text>
+    <text x="662" y="235" class="case-f mono">s[0..2]==s[4..6] (&quot;aab&quot;)</text>
+    <text x="662" y="258" class="sub">z[4] = 3; [L, R) -&gt; [4, 7)</text>
+  </g>
+  <g class="s3">
+    <text x="662" y="212" class="case-h" fill="#4ade80">i &lt; R (5 &lt; 7): Mirror O(1)</text>
+    <text x="662" y="235" class="case-f mono">z[5] = min(2, z[1]) = 1</text>
+    <text x="662" y="258" class="sub">z[1]&lt;R-i: 0 R-advances!</text>
+  </g>
+  <g class="s4">
+    <text x="662" y="212" class="case-h" fill="#fbbf24">i &gt;= R (8 &gt;= 7): Extend R</text>
+    <text x="662" y="235" class="case-f mono">s[0..1]==s[8..9] (&quot;aa&quot;)</text>
+    <text x="662" y="258" class="sub">z[8] = 2; [L, R) -&gt; [8, 10)</text>
+  </g>
+  <g class="s5">
+    <text x="662" y="212" class="case-h" fill="#fbbf24">i &lt; R (9 &lt; 10): Boundary</text>
+    <text x="662" y="235" class="case-f mono">min(1, z[1])=1 -&gt; ext 2</text>
+    <text x="662" y="258" class="sub">s[1]==s[10]; [L,R) -&gt; [9,11)</text>
+  </g>
+  <g class="s6">
+    <text x="662" y="212" class="case-h" fill="#38bdf8">Scan Finished (n = 12)</text>
+    <text x="662" y="235" class="case-f mono">R: 0-&gt;2-&gt;7-&gt;10-&gt;11</text>
+    <text x="662" y="258" class="sub">Total work &lt;= 2n = O(n)</text>
+  </g>
+
+  <!-- Monotone R Tracker -->
+  <rect x="652" y="288" width="214" height="54" rx="8" fill="#171f33" stroke="#334155"/>
+  <text x="662" y="307" class="stat-k">Rightmost R (monotone)</text>
+  <g class="s1"><text x="856" y="307" class="stat-v mono" fill="#38bdf8">2 / 12</text></g>
+  <g class="s2"><text x="856" y="307" class="stat-v mono" fill="#38bdf8">7 / 12</text></g>
+  <g class="s3"><text x="856" y="307" class="stat-v mono" fill="#38bdf8">7 / 12</text></g>
+  <g class="s4"><text x="856" y="307" class="stat-v mono" fill="#38bdf8">10 / 12</text></g>
+  <g class="s5"><text x="856" y="307" class="stat-v mono" fill="#38bdf8">11 / 12</text></g>
+  <g class="s6"><text x="856" y="307" class="stat-v mono" fill="#38bdf8">11 / 12</text></g>
+
+  <rect x="662" y="319" width="194" height="10" rx="5" fill="#0b1120" stroke="#1e293b"/>
+  <g transform="translate(662, 319)" clip-path="url(#rBarClip)">
+    <rect x="0" y="0" width="194" height="10" fill="#38bdf8" class="r-fill"/>
+  </g>
+
+  <!-- Section 4: Bottom Narration & Progress Bar -->
+  <rect x="20" y="366" width="860" height="70" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <rect x="36" y="380" width="80" height="24" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+  <g class="s1">
+    <text x="76" y="396" class="badge" fill="#38bdf8">Step 1/6</text>
+    <text x="130" y="396" class="cap">Early scan fills z[0..3] = [0, 1, 0, 0]. At i = 3 &gt;= R(2), s[3]=&apos;c&apos; mismatches s[0]=&apos;a&apos; immediately.</text>
+  </g>
+  <g class="s2">
+    <text x="76" y="396" class="badge" fill="#38bdf8">Step 2/6</text>
+    <text x="130" y="396" class="cap">i = 4 &gt;= R(2): compare explicitly — &quot;aab&quot; matches (amber), stops at &apos;x&apos; != &apos;c&apos;. [L, R) becomes [4, 7), z[4] = 3.</text>
+  </g>
+  <g class="s3">
+    <text x="76" y="396" class="badge" fill="#38bdf8">Step 3/6</text>
+    <text x="130" y="396" class="cap">i = 5 &lt; R(7): inside [4, 7)! Mirror copy z[5] = min(R - i, z[1]) = min(2, 1) = 1 in O(1) without moving R.</text>
+  </g>
+  <g class="s4">
+    <text x="76" y="396" class="badge" fill="#38bdf8">Step 4/6</text>
+    <text x="130" y="396" class="cap">z[6..7] = 0. At i = 8 &gt;= R(7), &quot;aa&quot; matches (amber), stops at &apos;a&apos; != &apos;b&apos;. [L, R) slides to [8, 10), z[8] = 2.</text>
+  </g>
+  <g class="s5">
+    <text x="76" y="396" class="badge" fill="#38bdf8">Step 5/6</text>
+    <text x="130" y="396" class="cap">i = 9 &lt; R(10): mirror min(1, z[1]) = 1 hits R; s[1] == s[10] extends z[9] to 2 and slides [L, R) to [9, 11).</text>
+  </g>
+  <g class="s6">
+    <text x="76" y="396" class="badge" fill="#38bdf8">Step 6/6</text>
+    <text x="130" y="396" class="cap">Done: z[10] = 1, z[11] = 0. R moves strictly right (0 -&gt; 2 -&gt; 7 -&gt; 10 -&gt; 11 &lt;= 12) =&gt; O(n) total time!</text>
+  </g>
+
+  <rect x="36" y="414" width="828" height="7" rx="3.5" fill="#1e293b"/>
+  <g transform="translate(36, 414)" clip-path="url(#progClip)">
+    <rect x="0" y="0" width="828" height="7" fill="#38bdf8" class="prog"/>
+  </g>
+</svg>

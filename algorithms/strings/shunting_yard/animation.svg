@@ -1,0 +1,539 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Dijkstra's Shunting-Yard Algorithm step-by-step animation converting infix 3 + 4 * (2 ^ 3 - 1) into postfix RPN 3 4 2 3 ^ 1 - * + equal to 31">
+  <defs>
+    <linearGradient id="progGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+    <clipPath id="progClip">
+      <rect x="0" y="0" width="844" height="8" rx="4"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 15.5px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 11.5px; fill: #94a3b8; }
+    .badge { font-size: 11px; font-weight: 700; fill: #7dd3fc; }
+    .legend-txt { font-size: 10.5px; fill: #cbd5e1; }
+    .sec-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 0.6px; }
+    .hint-txt { font-size: 10.5px; fill: #64748b; }
+    .tok-glyph { font-size: 15px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; fill: #f8fafc; }
+    .tok-eof { font-size: 11.5px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; fill: #cbd5e1; }
+    .tok-sub { font-size: 8.5px; fill: #94a3b8; }
+    .scan-lbl { font-size: 9.5px; font-weight: 700; fill: #38bdf8; letter-spacing: 0.5px; }
+    .stk-glyph { font-size: 14px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; fill: #f8fafc; }
+    .stk-badge { font-size: 10px; font-weight: 600; fill: #e2e8f0; }
+    .empty-lbl { font-size: 11px; font-family: Consolas, "Cascadia Code", monospace; fill: #475569; }
+    .ghost-idx { font-size: 9.5px; font-family: Consolas, "Cascadia Code", monospace; fill: #334155; }
+    .out-sub { font-size: 8.5px; fill: #cbd5e1; }
+    .dec-title { font-size: 11.5px; font-weight: 700; fill: #e2e8f0; }
+    .dec-body { font-size: 11.5px; font-family: Consolas, "Cascadia Code", monospace; fill: #7dd3fc; }
+    .eval-body { font-size: 11.5px; font-family: Consolas, "Cascadia Code", monospace; fill: #4ade80; font-weight: 700; }
+    .eval-res { font-size: 16px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; fill: #4ade80; }
+    .step-pill-txt { font-size: 11.5px; font-weight: 700; fill: #7dd3fc; }
+    .narr-txt { font-size: 12px; fill: #f8fafc; }
+
+    /* Moving input scanner cursor across all 12 positions (stride 68px) */
+    @keyframes scanMove {
+      0%, 5.5%    { transform: translateX(0px); }
+      6.5%, 13.5% { transform: translateX(68px); }
+      14.5%, 20.5%{ transform: translateX(136px); }
+      21.5%, 27.5%{ transform: translateX(204px); }
+      28.5%, 33%  { transform: translateX(272px); }
+      33.5%, 38%  { transform: translateX(340px); }
+      38.5%, 42.5%{ transform: translateX(408px); }
+      43.5%, 48%  { transform: translateX(476px); }
+      49%, 57.5%  { transform: translateX(544px); }
+      58.5%, 63%  { transform: translateX(612px); }
+      64%, 72.5%  { transform: translateX(680px); }
+      73.5%, 99%  { transform: translateX(748px); }
+      100%        { transform: translateX(0px); }
+    }
+    .scanner { animation: scanMove 12s linear infinite; }
+
+    /* Progress bar fill */
+    @keyframes progFill {
+      0%    { transform: scaleX(0); }
+      99.5% { transform: scaleX(1); }
+      100%  { transform: scaleX(0); }
+    }
+    .progress-fill { animation: progFill 12s linear infinite; }
+
+    /* Input token box color transitions */
+    @keyframes in0 {
+      0%, 5.5%   { fill: #0c4a6e; stroke: #38bdf8; }
+      6%, 99.5%  { fill: #14532d; stroke: #22c55e; }
+      100%       { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes in1 {
+      0%, 5.8%    { fill: #1e293b; stroke: #334155; }
+      6.3%, 13.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      14%, 79.5%  { fill: #451a03; stroke: #f59e0b; }
+      80%, 85.5%  { fill: #3b0764; stroke: #a855f7; }
+      86%, 99.5%  { fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in2 {
+      0%, 14%     { fill: #1e293b; stroke: #334155; }
+      14.5%, 20.5%{ fill: #0c4a6e; stroke: #38bdf8; }
+      21%, 99.5%  { fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in3 {
+      0%, 21%     { fill: #1e293b; stroke: #334155; }
+      21.5%, 27.5%{ fill: #0c4a6e; stroke: #38bdf8; }
+      28%, 73.5%  { fill: #451a03; stroke: #f59e0b; }
+      74%, 79.5%  { fill: #3b0764; stroke: #a855f7; }
+      80%, 99.5%  { fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in4 {
+      0%, 28%     { fill: #1e293b; stroke: #334155; }
+      28.5%, 33%  { fill: #0c4a6e; stroke: #38bdf8; }
+      33.5%, 63.5%{ fill: #3b0764; stroke: #a855f7; }
+      64%, 99.5%  { fill: #450a0a; stroke: #ef4444; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in5 {
+      0%, 33%     { fill: #1e293b; stroke: #334155; }
+      33.5%, 38%  { fill: #0c4a6e; stroke: #38bdf8; }
+      38.5%, 99.5%{ fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in6 {
+      0%, 38%     { fill: #1e293b; stroke: #334155; }
+      38.5%, 42.5%{ fill: #0c4a6e; stroke: #38bdf8; }
+      43%, 48.5%  { fill: #451a03; stroke: #f59e0b; }
+      49%, 53.5%  { fill: #3b0764; stroke: #a855f7; }
+      54%, 99.5%  { fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in7 {
+      0%, 43%     { fill: #1e293b; stroke: #334155; }
+      43.5%, 48%  { fill: #0c4a6e; stroke: #38bdf8; }
+      48.5%, 99.5%{ fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in8 {
+      0%, 48.5%   { fill: #1e293b; stroke: #334155; }
+      49%, 57.5%  { fill: #0c4a6e; stroke: #38bdf8; }
+      58%, 63.5%  { fill: #451a03; stroke: #f59e0b; }
+      64%, 68.5%  { fill: #3b0764; stroke: #a855f7; }
+      69%, 99.5%  { fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in9 {
+      0%, 58%     { fill: #1e293b; stroke: #334155; }
+      58.5%, 63%  { fill: #0c4a6e; stroke: #38bdf8; }
+      63.5%, 99.5%{ fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in10 {
+      0%, 63.5%   { fill: #1e293b; stroke: #334155; }
+      64%, 99.5%  { fill: #450a0a; stroke: #ef4444; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes in11 {
+      0%, 73%     { fill: #1e293b; stroke: #334155; }
+      73.5%, 85.5%{ fill: #0c4a6e; stroke: #38bdf8; }
+      86%, 99.5%  { fill: #14532d; stroke: #22c55e; }
+      100%        { fill: #1e293b; stroke: #334155; }
+    }
+    .in-0  { fill: #0c4a6e; stroke: #38bdf8; animation: in0  12s linear infinite; }
+    .in-1  { fill: #1e293b; stroke: #334155; animation: in1  12s linear infinite; }
+    .in-2  { fill: #1e293b; stroke: #334155; animation: in2  12s linear infinite; }
+    .in-3  { fill: #1e293b; stroke: #334155; animation: in3  12s linear infinite; }
+    .in-4  { fill: #1e293b; stroke: #334155; animation: in4  12s linear infinite; }
+    .in-5  { fill: #1e293b; stroke: #334155; animation: in5  12s linear infinite; }
+    .in-6  { fill: #1e293b; stroke: #334155; animation: in6  12s linear infinite; }
+    .in-7  { fill: #1e293b; stroke: #334155; animation: in7  12s linear infinite; }
+    .in-8  { fill: #1e293b; stroke: #334155; animation: in8  12s linear infinite; }
+    .in-9  { fill: #1e293b; stroke: #334155; animation: in9  12s linear infinite; }
+    .in-10 { fill: #1e293b; stroke: #334155; animation: in10 12s linear infinite; }
+    .in-11 { fill: #1e293b; stroke: #334155; animation: in11 12s linear infinite; }
+
+    /* Operator Stack slot visibility and colors */
+    @keyframes stkEmpty {
+      0%, 6.5%   { opacity: 1; }
+      7%, 85.5%  { opacity: 0; }
+      86%, 100%  { opacity: 1; }
+    }
+    @keyframes stk0Vis {
+      0%, 6.5%   { opacity: 0; }
+      7%, 85%    { opacity: 1; }
+      85.5%, 100%{ opacity: 0; }
+    }
+    @keyframes stk0Col {
+      0%, 79.5%  { fill: #451a03; stroke: #f59e0b; }
+      80%, 100%  { fill: #3b0764; stroke: #a855f7; }
+    }
+    @keyframes stk1Vis {
+      0%, 21.5%  { opacity: 0; }
+      22%, 79%   { opacity: 1; }
+      79.5%, 100%{ opacity: 0; }
+    }
+    @keyframes stk1Col {
+      0%, 73.5%  { fill: #451a03; stroke: #f59e0b; }
+      74%, 100%  { fill: #3b0764; stroke: #a855f7; }
+    }
+    @keyframes stk2Vis {
+      0%, 28.5%  { opacity: 0; }
+      29%, 72%   { opacity: 1; }
+      72.5%, 100%{ opacity: 0; }
+    }
+    @keyframes stk2Col {
+      0%, 63.5%  { fill: #3b0764; stroke: #a855f7; }
+      64%, 100%  { fill: #450a0a; stroke: #ef4444; }
+    }
+    @keyframes stk3aVis {
+      0%, 38.5%  { opacity: 0; }
+      39%, 53.2% { opacity: 1; }
+      53.6%, 100%{ opacity: 0; }
+    }
+    @keyframes stk3aCol {
+      0%, 48.5%  { fill: #451a03; stroke: #f59e0b; }
+      49%, 100%  { fill: #3b0764; stroke: #a855f7; }
+    }
+    @keyframes stk3bVis {
+      0%, 53.6%  { opacity: 0; }
+      54%, 68.5% { opacity: 1; }
+      69%, 100%  { opacity: 0; }
+    }
+    @keyframes stk3bCol {
+      0%, 63.5%  { fill: #451a03; stroke: #f59e0b; }
+      64%, 100%  { fill: #3b0764; stroke: #a855f7; }
+    }
+    .stk-empty  { animation: stkEmpty 12s linear infinite; }
+    .stk-0      { opacity: 0; animation: stk0Vis  12s linear infinite; }
+    .stk-0-rect { fill: #451a03; stroke: #f59e0b; animation: stk0Col  12s linear infinite; }
+    .stk-1      { opacity: 0; animation: stk1Vis  12s linear infinite; }
+    .stk-1-rect { fill: #451a03; stroke: #f59e0b; animation: stk1Col  12s linear infinite; }
+    .stk-2      { opacity: 0; animation: stk2Vis  12s linear infinite; }
+    .stk-2-rect { fill: #3b0764; stroke: #a855f7; animation: stk2Col  12s linear infinite; }
+    .stk-3a     { opacity: 0; animation: stk3aVis 12s linear infinite; }
+    .stk-3a-rect{ fill: #451a03; stroke: #f59e0b; animation: stk3aCol 12s linear infinite; }
+    .stk-3b     { opacity: 0; animation: stk3bVis 12s linear infinite; }
+    .stk-3b-rect{ fill: #451a03; stroke: #f59e0b; animation: stk3bCol 12s linear infinite; }
+
+    /* Output RPN Queue visibility and color flashes */
+    @keyframes out0Vis { 0%, 0.5%  { opacity: 0; } 1%, 99.5%  { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out0Col { 0%, 5.5%  { fill: #0c4a6e; stroke: #38bdf8; } 6%, 100%  { fill: #14532d; stroke: #22c55e; } }
+    @keyframes out1Vis { 0%, 14.5% { opacity: 0; } 15%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out1Col { 0%, 20.5% { fill: #0c4a6e; stroke: #38bdf8; } 21%, 100% { fill: #14532d; stroke: #22c55e; } }
+    @keyframes out2Vis { 0%, 33.5% { opacity: 0; } 34%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out2Col { 0%, 38%   { fill: #0c4a6e; stroke: #38bdf8; } 38.5%,100%{ fill: #14532d; stroke: #22c55e; } }
+    @keyframes out3Vis { 0%, 43.5% { opacity: 0; } 44%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out3Col { 0%, 48%   { fill: #0c4a6e; stroke: #38bdf8; } 48.5%,100%{ fill: #14532d; stroke: #22c55e; } }
+    @keyframes out4Vis { 0%, 49.5% { opacity: 0; } 50%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out4Col { 0%, 57.5% { fill: #3b0764; stroke: #a855f7; } 58%, 100% { fill: #14532d; stroke: #22c55e; } }
+    @keyframes out5Vis { 0%, 58.5% { opacity: 0; } 59%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out5Col { 0%, 63%   { fill: #0c4a6e; stroke: #38bdf8; } 63.5%,100%{ fill: #14532d; stroke: #22c55e; } }
+    @keyframes out6Vis { 0%, 64.5% { opacity: 0; } 65%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out6Col { 0%, 72.5% { fill: #3b0764; stroke: #a855f7; } 73%, 100% { fill: #14532d; stroke: #22c55e; } }
+    @keyframes out7Vis { 0%, 74.5% { opacity: 0; } 75%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out7Col { 0%, 79.5% { fill: #3b0764; stroke: #a855f7; } 80%, 100% { fill: #14532d; stroke: #22c55e; } }
+    @keyframes out8Vis { 0%, 80.5% { opacity: 0; } 81%, 99.5% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes out8Col { 0%, 85.5% { fill: #3b0764; stroke: #a855f7; } 86%, 100% { fill: #14532d; stroke: #22c55e; } }
+
+    .out-0  { opacity: 0; animation: out0Vis 12s linear infinite; } .out-r-0 { fill: #0c4a6e; stroke: #38bdf8; animation: out0Col 12s linear infinite; }
+    .out-1  { opacity: 0; animation: out1Vis 12s linear infinite; } .out-r-1 { fill: #0c4a6e; stroke: #38bdf8; animation: out1Col 12s linear infinite; }
+    .out-2  { opacity: 0; animation: out2Vis 12s linear infinite; } .out-r-2 { fill: #0c4a6e; stroke: #38bdf8; animation: out2Col 12s linear infinite; }
+    .out-3  { opacity: 0; animation: out3Vis 12s linear infinite; } .out-r-3 { fill: #0c4a6e; stroke: #38bdf8; animation: out3Col 12s linear infinite; }
+    .out-4  { opacity: 0; animation: out4Vis 12s linear infinite; } .out-r-4 { fill: #3b0764; stroke: #a855f7; animation: out4Col 12s linear infinite; }
+    .out-5  { opacity: 0; animation: out5Vis 12s linear infinite; } .out-r-5 { fill: #0c4a6e; stroke: #38bdf8; animation: out5Col 12s linear infinite; }
+    .out-6  { opacity: 0; animation: out6Vis 12s linear infinite; } .out-r-6 { fill: #3b0764; stroke: #a855f7; animation: out6Col 12s linear infinite; }
+    .out-7  { opacity: 0; animation: out7Vis 12s linear infinite; } .out-r-7 { fill: #3b0764; stroke: #a855f7; animation: out7Col 12s linear infinite; }
+    .out-8  { opacity: 0; animation: out8Vis 12s linear infinite; } .out-r-8 { fill: #3b0764; stroke: #a855f7; animation: out8Col 12s linear infinite; }
+
+    /* Mutually exclusive 7-phase captions and decision cards (zero overlap) */
+    @keyframes ph1 { 0%, 13.8%  { opacity: 1; } 13.9%, 99.9% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes ph2 { 0%, 13.9%  { opacity: 0; } 14%,   27.8% { opacity: 1; } 27.9%, 100% { opacity: 0; } }
+    @keyframes ph3 { 0%, 27.9%  { opacity: 0; } 28%,   42.8% { opacity: 1; } 42.9%, 100% { opacity: 0; } }
+    @keyframes ph4 { 0%, 42.9%  { opacity: 0; } 43%,   57.8% { opacity: 1; } 57.9%, 100% { opacity: 0; } }
+    @keyframes ph5 { 0%, 57.9%  { opacity: 0; } 58%,   72.8% { opacity: 1; } 72.9%, 100% { opacity: 0; } }
+    @keyframes ph6 { 0%, 72.9%  { opacity: 0; } 73%,   85.8% { opacity: 1; } 85.9%, 100% { opacity: 0; } }
+    @keyframes ph7 { 0%, 85.9%  { opacity: 0; } 86%,   99.8% { opacity: 1; } 99.9%, 100% { opacity: 0; } }
+
+    .p1 { opacity: 1; animation: ph1 12s linear infinite; }
+    .p2 { opacity: 0; animation: ph2 12s linear infinite; }
+    .p3 { opacity: 0; animation: ph3 12s linear infinite; }
+    .p4 { opacity: 0; animation: ph4 12s linear infinite; }
+    .p5 { opacity: 0; animation: ph5 12s linear infinite; }
+    .p6 { opacity: 0; animation: ph6 12s linear infinite; }
+    .p7 { opacity: 0; animation: ph7 12s linear infinite; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="1" y="1" width="898" height="438" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <rect x="16" y="12" width="868" height="50" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.4"/>
+  <text x="32" y="33" class="title">Dijkstra's Shunting-Yard Algorithm</text>
+  <text x="32" y="51" class="sub">Infix: <tspan class="mono" fill="#e2e8f0">3 + 4 * (2 ^ 3 - 1)</tspan>   &#x2192;   RPN: <tspan class="mono" fill="#4ade80">3 4 2 3 ^ 1 - * +</tspan>   (= 31)</text>
+  <rect x="668" y="22" width="200" height="30" rx="15" fill="#172554" stroke="#38bdf8" stroke-width="1.1"/>
+  <text x="768" y="41" text-anchor="middle" class="badge">Time: O(n)  |  Space: O(n)</text>
+
+  <!-- Color Legend -->
+  <rect x="26"  y="72" width="12" height="12" rx="3" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="44"  y="82" class="legend-txt">Active / Scanning</text>
+  <rect x="172" y="72" width="12" height="12" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="190" y="82" class="legend-txt">Output / Settled</text>
+  <rect x="316" y="72" width="12" height="12" rx="3" fill="#451a03" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="334" y="82" class="legend-txt">On Operator Stack</text>
+  <rect x="468" y="72" width="12" height="12" rx="3" fill="#3b0764" stroke="#a855f7" stroke-width="1.4"/>
+  <text x="486" y="82" class="legend-txt">Popped / '(' Barrier</text>
+  <rect x="636" y="72" width="12" height="12" rx="3" fill="#450a0a" stroke="#ef4444" stroke-width="1.4"/>
+  <text x="654" y="82" class="legend-txt">Discarded '(' &amp; ')'</text>
+  <text x="874" y="82" text-anchor="end" class="hint-txt">7 phases · 12s loop</text>
+
+  <!-- Input Infix Token Stream -->
+  <rect x="16" y="94" width="868" height="96" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.4"/>
+  <text x="32" y="112" class="sec-lbl" fill="#94a3b8">INPUT INFIX STREAM (Left &#x2192; Right)</text>
+  <text x="868" y="112" text-anchor="end" class="hint-txt">Precedence: +,- (1) · *,/ (2) · ^ (3, right-assoc) · ( ) scope</text>
+
+  <!-- 12 Input Token Slots (x = 49 + k*68, w = 54, cx = 76 + k*68) -->
+  <rect x="49"  y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-0"/>
+  <text x="76"  y="141" text-anchor="middle" class="tok-glyph">3</text>
+  <text x="76"  y="154" text-anchor="middle" class="tok-sub">num</text>
+
+  <rect x="117" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-1"/>
+  <text x="144" y="141" text-anchor="middle" class="tok-glyph">+</text>
+  <text x="144" y="154" text-anchor="middle" class="tok-sub">p1 · L</text>
+
+  <rect x="185" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-2"/>
+  <text x="212" y="141" text-anchor="middle" class="tok-glyph">4</text>
+  <text x="212" y="154" text-anchor="middle" class="tok-sub">num</text>
+
+  <rect x="253" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-3"/>
+  <text x="280" y="141" text-anchor="middle" class="tok-glyph">*</text>
+  <text x="280" y="154" text-anchor="middle" class="tok-sub">p2 · L</text>
+
+  <rect x="321" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-4"/>
+  <text x="348" y="141" text-anchor="middle" class="tok-glyph">(</text>
+  <text x="348" y="154" text-anchor="middle" class="tok-sub">open</text>
+
+  <rect x="389" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-5"/>
+  <text x="416" y="141" text-anchor="middle" class="tok-glyph">2</text>
+  <text x="416" y="154" text-anchor="middle" class="tok-sub">num</text>
+
+  <rect x="457" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-6"/>
+  <text x="484" y="141" text-anchor="middle" class="tok-glyph">^</text>
+  <text x="484" y="154" text-anchor="middle" class="tok-sub">p3 · R</text>
+
+  <rect x="525" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-7"/>
+  <text x="552" y="141" text-anchor="middle" class="tok-glyph">3</text>
+  <text x="552" y="154" text-anchor="middle" class="tok-sub">num</text>
+
+  <rect x="593" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-8"/>
+  <text x="620" y="141" text-anchor="middle" class="tok-glyph">-</text>
+  <text x="620" y="154" text-anchor="middle" class="tok-sub">p1 · L</text>
+
+  <rect x="661" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-9"/>
+  <text x="688" y="141" text-anchor="middle" class="tok-glyph">1</text>
+  <text x="688" y="154" text-anchor="middle" class="tok-sub">num</text>
+
+  <rect x="729" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-10"/>
+  <text x="756" y="141" text-anchor="middle" class="tok-glyph">)</text>
+  <text x="756" y="154" text-anchor="middle" class="tok-sub">close</text>
+
+  <rect x="797" y="122" width="54" height="38" rx="7" stroke-width="1.6" class="in-11"/>
+  <text x="824" y="140" text-anchor="middle" class="tok-eof">EOF</text>
+  <text x="824" y="154" text-anchor="middle" class="tok-sub">end</text>
+
+  <!-- Moving Scanner Pointer -->
+  <g transform="translate(76, 165)">
+    <g class="scanner">
+      <polygon points="0,0 -6,8 6,8" fill="#38bdf8"/>
+      <text x="0" y="19" text-anchor="middle" class="scan-lbl">SCAN</text>
+    </g>
+  </g>
+
+  <!-- Middle Left Panel: Operator Stack (Auxiliary State) -->
+  <rect x="16" y="198" width="248" height="156" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.4"/>
+  <text x="30" y="217" class="sec-lbl" fill="#fbbf24">OPERATOR STACK (LIFO)</text>
+  <text x="248" y="217" text-anchor="end" class="hint-txt">Top &#x2191;</text>
+  <rect x="30" y="225" width="220" height="118" rx="8" fill="#0b1120" stroke="#334155" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="140" y="288" text-anchor="middle" class="empty-lbl stk-empty">( stack empty )</text>
+
+  <!-- Stack Slot 0 (Bottom): + -->
+  <g class="stk-0">
+    <rect x="38" y="314" width="204" height="24" rx="6" stroke-width="1.5" class="stk-0-rect"/>
+    <text x="58" y="330" text-anchor="middle" class="stk-glyph">+</text>
+    <rect x="82" y="318" width="148" height="16" rx="8" fill="#0b1120" opacity="0.55"/>
+    <text x="156" y="330" text-anchor="middle" class="stk-badge">prec 1 · Left-assoc</text>
+  </g>
+
+  <!-- Stack Slot 1: * -->
+  <g class="stk-1">
+    <rect x="38" y="286" width="204" height="24" rx="6" stroke-width="1.5" class="stk-1-rect"/>
+    <text x="58" y="302" text-anchor="middle" class="stk-glyph">*</text>
+    <rect x="82" y="290" width="148" height="16" rx="8" fill="#0b1120" opacity="0.55"/>
+    <text x="156" y="302" text-anchor="middle" class="stk-badge">prec 2 · Left-assoc</text>
+  </g>
+
+  <!-- Stack Slot 2: ( barrier -->
+  <g class="stk-2">
+    <rect x="38" y="258" width="204" height="24" rx="6" stroke-width="1.5" class="stk-2-rect"/>
+    <text x="58" y="274" text-anchor="middle" class="stk-glyph">(</text>
+    <rect x="82" y="262" width="148" height="16" rx="8" fill="#0b1120" opacity="0.55"/>
+    <text x="156" y="274" text-anchor="middle" class="stk-badge">scope barrier</text>
+  </g>
+
+  <!-- Stack Slot 3a (Top): ^ -->
+  <g class="stk-3a">
+    <rect x="38" y="230" width="204" height="24" rx="6" stroke-width="1.5" class="stk-3a-rect"/>
+    <text x="58" y="246" text-anchor="middle" class="stk-glyph">^</text>
+    <rect x="82" y="234" width="148" height="16" rx="8" fill="#0b1120" opacity="0.55"/>
+    <text x="156" y="246" text-anchor="middle" class="stk-badge">prec 3 · Right-assoc</text>
+  </g>
+
+  <!-- Stack Slot 3b (Top replacement): - -->
+  <g class="stk-3b">
+    <rect x="38" y="230" width="204" height="24" rx="6" stroke-width="1.5" class="stk-3b-rect"/>
+    <text x="58" y="246" text-anchor="middle" class="stk-glyph">-</text>
+    <rect x="82" y="234" width="148" height="16" rx="8" fill="#0b1120" opacity="0.55"/>
+    <text x="156" y="246" text-anchor="middle" class="stk-badge">prec 1 · Left-assoc</text>
+  </g>
+
+  <!-- Middle Right Panel: Output RPN Queue & Live Decision / Eval -->
+  <rect x="276" y="198" width="608" height="156" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.4"/>
+  <text x="292" y="217" class="sec-lbl" fill="#4ade80">OUTPUT QUEUE (Postfix RPN)</text>
+  <text x="868" y="217" text-anchor="end" class="hint-txt">9 tokens &#x2192; RPN</text>
+
+  <!-- 9 Ghost Slots (x = 297 + j*64, w = 54, h = 42) -->
+  <rect x="297" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="324" y="251" text-anchor="middle" class="ghost-idx">[0]</text>
+  <rect x="361" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="388" y="251" text-anchor="middle" class="ghost-idx">[1]</text>
+  <rect x="425" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="452" y="251" text-anchor="middle" class="ghost-idx">[2]</text>
+  <rect x="489" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="516" y="251" text-anchor="middle" class="ghost-idx">[3]</text>
+  <rect x="553" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="580" y="251" text-anchor="middle" class="ghost-idx">[4]</text>
+  <rect x="617" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="644" y="251" text-anchor="middle" class="ghost-idx">[5]</text>
+  <rect x="681" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="708" y="251" text-anchor="middle" class="ghost-idx">[6]</text>
+  <rect x="745" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="772" y="251" text-anchor="middle" class="ghost-idx">[7]</text>
+  <rect x="809" y="226" width="54" height="42" rx="7" fill="#131c31" stroke="#1e293b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="836" y="251" text-anchor="middle" class="ghost-idx">[8]</text>
+
+  <!-- 9 Animated Output Tokens -->
+  <g class="out-0">
+    <rect x="297" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-0"/>
+    <text x="324" y="246" text-anchor="middle" class="tok-glyph">3</text>
+    <text x="324" y="260" text-anchor="middle" class="out-sub">num</text>
+  </g>
+  <g class="out-1">
+    <rect x="361" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-1"/>
+    <text x="388" y="246" text-anchor="middle" class="tok-glyph">4</text>
+    <text x="388" y="260" text-anchor="middle" class="out-sub">num</text>
+  </g>
+  <g class="out-2">
+    <rect x="425" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-2"/>
+    <text x="452" y="246" text-anchor="middle" class="tok-glyph">2</text>
+    <text x="452" y="260" text-anchor="middle" class="out-sub">num</text>
+  </g>
+  <g class="out-3">
+    <rect x="489" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-3"/>
+    <text x="516" y="246" text-anchor="middle" class="tok-glyph">3</text>
+    <text x="516" y="260" text-anchor="middle" class="out-sub">num</text>
+  </g>
+  <g class="out-4">
+    <rect x="553" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-4"/>
+    <text x="580" y="246" text-anchor="middle" class="tok-glyph">^</text>
+    <text x="580" y="260" text-anchor="middle" class="out-sub">pop</text>
+  </g>
+  <g class="out-5">
+    <rect x="617" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-5"/>
+    <text x="644" y="246" text-anchor="middle" class="tok-glyph">1</text>
+    <text x="644" y="260" text-anchor="middle" class="out-sub">num</text>
+  </g>
+  <g class="out-6">
+    <rect x="681" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-6"/>
+    <text x="708" y="246" text-anchor="middle" class="tok-glyph">-</text>
+    <text x="708" y="260" text-anchor="middle" class="out-sub">pop</text>
+  </g>
+  <g class="out-7">
+    <rect x="745" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-7"/>
+    <text x="772" y="246" text-anchor="middle" class="tok-glyph">*</text>
+    <text x="772" y="260" text-anchor="middle" class="out-sub">pop</text>
+  </g>
+  <g class="out-8">
+    <rect x="809" y="226" width="54" height="42" rx="7" stroke-width="1.6" class="out-r-8"/>
+    <text x="836" y="246" text-anchor="middle" class="tok-glyph">+</text>
+    <text x="836" y="260" text-anchor="middle" class="out-sub">pop</text>
+  </g>
+
+  <!-- Live Shunting Decision & RPN Evaluation Sub-Card -->
+  <rect x="292" y="280" width="576" height="64" rx="8" fill="#131c31" stroke="#334155" stroke-width="1.1"/>
+
+  <g class="p1">
+    <text x="308" y="303" class="dec-title">Rule: Operands Bypass Stack; Empty Stack Accepts '+'</text>
+    <text x="308" y="327" class="dec-body">'3' &#x2192; Output[0]   |   '+' (prec 1): stack empty &#x2192; push '+'</text>
+  </g>
+  <g class="p2">
+    <text x="308" y="303" class="dec-title">Rule: Higher Precedence '*' Stacks Above '+'</text>
+    <text x="308" y="327" class="dec-body">'4' &#x2192; Output[1]   |   prec('*') = 2 &gt; prec('+') = 1 &#x2192; push '*'</text>
+  </g>
+  <g class="p3">
+    <text x="308" y="303" class="dec-title">Rule: '(' Creates Scope Barrier; '^' (Right-Assoc) Stacks</text>
+    <text x="308" y="327" class="dec-body">Push '(' barrier   |   '2' &#x2192; Output[2]   |   '^' (prec 3, R) stacks</text>
+  </g>
+  <g class="p4">
+    <text x="308" y="303" class="dec-title">Rule: Lower-Precedence '-' Pops '^' Until Barrier '('</text>
+    <text x="308" y="327" class="dec-body">'3' &#x2192; Output[3]   |   prec('-') = 1 &lt;= prec('^') = 3 &#x2192; pop '^', push '-'</text>
+  </g>
+  <g class="p5">
+    <text x="308" y="303" class="dec-title">Rule: Closing ')' Flushes Scope &amp; Discards Matching '('</text>
+    <text x="308" y="327" class="dec-body">'1' &#x2192; Output[5]   |   ')' pops '-' &#x2192; Output[6] and discards '('</text>
+  </g>
+  <g class="p6">
+    <text x="308" y="303" class="dec-title">Rule: EOF Flushes Remaining Stack in LIFO Order</text>
+    <text x="308" y="327" class="dec-body">Pop remaining operators: '*' &#x2192; Output[7], then '+' &#x2192; Output[8]</text>
+  </g>
+  <g class="p7">
+    <text x="308" y="303" class="dec-title">RPN Stack Evaluation (Left &#x2192; Right Reduction)</text>
+    <text x="308" y="327" class="eval-body">2^3 = 8  &#x2192;  8 - 1 = 7  &#x2192;  4 * 7 = 28  &#x2192;  3 + 28 = 31</text>
+    <rect x="778" y="292" width="76" height="40" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
+    <text x="816" y="318" text-anchor="middle" class="eval-res">= 31</text>
+  </g>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="16" y="362" width="868" height="66" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.4"/>
+  <rect x="28" y="373" width="86" height="24" rx="12" fill="#172554" stroke="#38bdf8" stroke-width="1.1"/>
+
+  <text x="71" y="389" text-anchor="middle" class="step-pill-txt p1">Step 1 / 7</text>
+  <text x="71" y="389" text-anchor="middle" class="step-pill-txt p2">Step 2 / 7</text>
+  <text x="71" y="389" text-anchor="middle" class="step-pill-txt p3">Step 3 / 7</text>
+  <text x="71" y="389" text-anchor="middle" class="step-pill-txt p4">Step 4 / 7</text>
+  <text x="71" y="389" text-anchor="middle" class="step-pill-txt p5">Step 5 / 7</text>
+  <text x="71" y="389" text-anchor="middle" class="step-pill-txt p6">Step 6 / 7</text>
+  <text x="71" y="389" text-anchor="middle" class="step-pill-txt p7">Step 7 / 7</text>
+
+  <text x="128" y="389" class="narr-txt p1">Operand '3' goes straight to Output; '+' (prec 1) pushes onto the empty operator stack.</text>
+  <text x="128" y="389" class="narr-txt p2">Operand '4' &#x2192; Output; '*' (prec 2 &gt; prec '+') stacks above '+' without popping it.</text>
+  <text x="128" y="389" class="narr-txt p3">'(' pushes as a scope barrier; '2' &#x2192; Output; '^' (prec 3, right-assoc) stacks inside scope.</text>
+  <text x="128" y="389" class="narr-txt p4">'3' &#x2192; Output; '-' (prec 1) pops higher-precedence '^' to Output, stops at '(', then pushes '-'.</text>
+  <text x="128" y="389" class="narr-txt p5">'1' &#x2192; Output; closing ')' pops '-' to Output and discards the matching '(' barrier.</text>
+  <text x="128" y="389" class="narr-txt p6">At EOF, flush remaining operators in LIFO order: '*' then '+' append to Output.</text>
+  <text x="128" y="389" class="narr-txt p7">Final RPN "3 4 2 3 ^ 1 - * +" evaluates left-to-right to 31.</text>
+
+  <!-- Progress Track & Phase Ticks -->
+  <rect x="28" y="408" width="844" height="8" rx="4" fill="#1e293b"/>
+  <g transform="translate(28, 408)" clip-path="url(#progClip)">
+    <g class="progress-fill">
+      <rect x="0" y="0" width="844" height="8" fill="url(#progGrad)"/>
+    </g>
+  </g>
+  <line x1="146" y1="408" x2="146" y2="416" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="264" y1="408" x2="264" y2="416" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="391" y1="408" x2="391" y2="416" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="518" y1="408" x2="518" y2="416" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="644" y1="408" x2="644" y2="416" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="754" y1="408" x2="754" y2="416" stroke="#0b1120" stroke-width="1.5"/>
+</svg>

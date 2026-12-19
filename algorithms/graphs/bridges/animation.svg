@@ -1,0 +1,574 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" width="900" height="450" role="img" aria-label="Tarjan bridge-finding algorithm animated visualization showing DFS disc and low values, dashed cyan back-edges lowering low inside two cycles, and pulsing red highlight on bridge edge (2,3) where low[3] &gt; disc[2]">
+  <defs>
+    <clipPath id="progress-clip">
+      <rect x="28" y="414" width="844" height="7" rx="3.5"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    text {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    .mono {
+      font-family: Consolas, "Cascadia Code", monospace;
+    }
+    .hdr-title { font-size: 16px; font-weight: 700; fill: #f8fafc; }
+    .hdr-sub   { font-size: 11.5px; fill: #94a3b8; }
+    .card-hdr  { font-size: 12.5px; font-weight: 700; fill: #e2e8f0; }
+    .badge-txt { font-size: 11.5px; font-weight: 600; }
+    .node-lbl  { font-size: 14px; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .dl-txt    { font-size: 10px; font-weight: 600; text-anchor: middle; }
+    .leg-txt   { font-size: 10.5px; fill: #cbd5e1; }
+    .tbl-hdr   { font-size: 10.5px; font-weight: 700; fill: #94a3b8; text-anchor: middle; }
+    .tbl-cell  { font-size: 11px; fill: #e2e8f0; text-anchor: middle; }
+    .tbl-dim   { font-size: 11px; fill: #64748b; text-anchor: middle; }
+    .tbl-stat  { font-size: 10.5px; font-weight: 600; text-anchor: middle; }
+    .stk-txt   { font-size: 10.5px; fill: #e2e8f0; }
+    .chk-txt   { font-size: 10px; font-weight: 600; }
+    .step-txt  { font-size: 11px; font-weight: 700; text-anchor: middle; }
+    .cap-txt   { font-size: 12px; fill: #e2e8f0; }
+
+    /* Step visibility (mutually exclusive via steps(1, end)) */
+    .step1 { animation: kStep1 12s steps(1, end) infinite; }
+    .step2 { animation: kStep2 12s steps(1, end) infinite; }
+    .step3 { animation: kStep3 12s steps(1, end) infinite; }
+    .step4 { animation: kStep4 12s steps(1, end) infinite; }
+    .step5 { animation: kStep5 12s steps(1, end) infinite; }
+    .step6 { animation: kStep6 12s steps(1, end) infinite; }
+
+    @keyframes kStep1 {
+      0% { opacity: 1; }
+      16.67%, 100% { opacity: 0; }
+    }
+    @keyframes kStep2 {
+      0% { opacity: 0; }
+      16.67% { opacity: 1; }
+      33.33%, 100% { opacity: 0; }
+    }
+    @keyframes kStep3 {
+      0% { opacity: 0; }
+      33.33% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    @keyframes kStep4 {
+      0% { opacity: 0; }
+      50% { opacity: 1; }
+      66.67%, 100% { opacity: 0; }
+    }
+    @keyframes kStep5 {
+      0% { opacity: 0; }
+      66.67% { opacity: 1; }
+      83.33%, 100% { opacity: 0; }
+    }
+    @keyframes kStep6 {
+      0% { opacity: 0; }
+      83.33%, 100% { opacity: 1; }
+    }
+
+    /* Smooth DFS cursor ring aligned to exact node (cx, cy) centers */
+    .dfs-cursor {
+      animation: kCursor 12s ease-in-out infinite;
+    }
+    @keyframes kCursor {
+      0%        { transform: translate(86px, 160px); }
+      6%        { transform: translate(86px, 264px); }
+      12%, 32%  { transform: translate(196px, 212px); }
+      37%       { transform: translate(328px, 212px); }
+      42%       { transform: translate(438px, 160px); }
+      47%, 57%  { transform: translate(438px, 264px); }
+      61%       { transform: translate(438px, 160px); }
+      65%       { transform: translate(328px, 212px); }
+      70%, 83%  { transform: translate(196px, 212px); }
+      89%       { transform: translate(86px, 264px); }
+      94%, 100% { transform: translate(86px, 160px); }
+    }
+
+    /* Tree edge color transitions */
+    .edge-left-tree {
+      animation: kLeftTree 12s ease-in-out infinite;
+    }
+    @keyframes kLeftTree {
+      0%, 81%   { stroke: #38bdf8; stroke-width: 3; }
+      84%, 100% { stroke: #22c55e; stroke-width: 3; }
+    }
+
+    .edge-right-tree {
+      animation: kRightTree 12s ease-in-out infinite;
+    }
+    @keyframes kRightTree {
+      0%, 31%   { stroke: #334155; stroke-width: 2.2; }
+      34%, 48%  { stroke: #38bdf8; stroke-width: 3; }
+      51%, 100% { stroke: #22c55e; stroke-width: 3; }
+    }
+
+    /* Dashed cyan back-edges */
+    .back-20 {
+      animation: kBack20 12s ease-in-out infinite;
+    }
+    @keyframes kBack20 {
+      0%, 15%   { opacity: 0; stroke-width: 2; }
+      18%, 31%  { opacity: 1; stroke-width: 3.5; }
+      34%, 100% { opacity: 0.9; stroke-width: 2.6; }
+    }
+
+    .back-53 {
+      animation: kBack53 12s ease-in-out infinite;
+    }
+    @keyframes kBack53 {
+      0%, 48%   { opacity: 0; stroke-width: 2; }
+      51%, 65%  { opacity: 1; stroke-width: 3.5; }
+      68%, 100% { opacity: 0.9; stroke-width: 2.6; }
+    }
+
+    /* Bridge edge (2, 3) and pulsing red highlight */
+    .edge-bridge {
+      animation: kBridgeEdge 12s ease-in-out infinite;
+    }
+    @keyframes kBridgeEdge {
+      0%, 31%   { stroke: #334155; stroke-width: 2.4; }
+      34%, 65%  { stroke: #38bdf8; stroke-width: 3; }
+      68%, 74%, 82%, 90%, 98%, 100% { stroke: #ef4444; stroke-width: 4.5; }
+      78%, 86%, 94% { stroke: #f87171; stroke-width: 5.5; }
+    }
+
+    .bridge-halo {
+      animation: kBridgeHalo 12s ease-in-out infinite;
+    }
+    @keyframes kBridgeHalo {
+      0%, 65%   { opacity: 0; stroke-width: 8; }
+      68%, 74%, 82%, 90%, 98%, 100% { opacity: 0.22; stroke-width: 10; }
+      78%, 86%, 94% { opacity: 0.45; stroke-width: 14; }
+    }
+
+    /* Vertex circle fill/stroke state */
+    .node-left {
+      animation: kNodeLeft 12s ease-in-out infinite;
+    }
+    @keyframes kNodeLeft {
+      0%, 81%   { fill: #0c4a6e; stroke: #38bdf8; }
+      84%, 100% { fill: #14532d; stroke: #22c55e; }
+    }
+
+    .node-right {
+      animation: kNodeRight 12s ease-in-out infinite;
+    }
+    @keyframes kNodeRight {
+      0%, 31%   { fill: #1e293b; stroke: #475569; }
+      34%, 48%  { fill: #0c4a6e; stroke: #38bdf8; }
+      51%, 100% { fill: #14532d; stroke: #22c55e; }
+    }
+
+    /* Progress bar sweep */
+    .progress-fill {
+      stroke-dasharray: 844;
+      animation: kProgress 12s linear infinite;
+    }
+    @keyframes kProgress {
+      0%   { stroke-dashoffset: 844; }
+      100% { stroke-dashoffset: 0; }
+    }
+  </style>
+
+  <!-- Outer Frame -->
+  <rect x="1" y="1" width="898" height="448" rx="14" fill="#0b1120" stroke="#334155" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <rect x="16" y="14" width="868" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="32" y="37" class="hdr-title">Tarjan&apos;s Bridge-Finding Algorithm (Iterative DFS)</text>
+  <text x="32" y="56" class="hdr-sub">Undirected Graph (V = 6, E = 7)  |  Bridge Criterion: low[v] &gt; disc[u]</text>
+
+  <rect x="632" y="26" width="114" height="28" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="689" y="44" class="mono badge-txt" fill="#bae6fd" text-anchor="middle">Time: O(V + E)</text>
+
+  <rect x="756" y="26" width="114" height="28" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="813" y="44" class="mono badge-txt" fill="#e9d5ff" text-anchor="middle">Space: O(V + E)</text>
+
+  <!-- Main Visual Stage Card (Left) -->
+  <rect x="16" y="78" width="492" height="274" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="32" y="99" class="card-hdr">DFS Spanning Tree &amp; Back-Edges</text>
+
+  <!-- Base Muted Graph Edges (always visible behind highlights) -->
+  <line x1="86"  y1="160" x2="196" y2="212" stroke="#334155" stroke-width="2.2"/>
+  <line x1="438" y1="264" x2="328" y2="212" stroke="#334155" stroke-width="2.2"/>
+
+  <!-- Animated Tree & Bridge Edges -->
+  <line x1="86"  y1="160" x2="86"  y2="264" class="edge-left-tree"/>
+  <line x1="86"  y1="264" x2="196" y2="212" class="edge-left-tree"/>
+  <line x1="196" y1="212" x2="328" y2="212" class="bridge-halo" stroke="#ef4444" stroke-linecap="round"/>
+  <line x1="196" y1="212" x2="328" y2="212" class="edge-bridge"/>
+  <line x1="328" y1="212" x2="438" y2="160" class="edge-right-tree"/>
+  <line x1="438" y1="160" x2="438" y2="264" class="edge-right-tree"/>
+
+  <!-- Animated Dashed Cyan Back-Edges -->
+  <line x1="196" y1="212" x2="86"  y2="160" stroke="#22d3ee" stroke-dasharray="6 4" class="back-20"/>
+  <line x1="438" y1="264" x2="328" y2="212" stroke="#22d3ee" stroke-dasharray="6 4" class="back-53"/>
+
+  <!-- Smooth DFS Traversal Cursor Ring -->
+  <g class="dfs-cursor">
+    <circle cx="0" cy="0" r="26" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-dasharray="5 3"/>
+  </g>
+
+  <!-- Graph Vertices -->
+  <circle cx="86"  cy="160" r="20" stroke-width="2.4" class="node-left"/>
+  <text x="86"  y="165" class="node-lbl">0</text>
+
+  <circle cx="86"  cy="264" r="20" stroke-width="2.4" class="node-left"/>
+  <text x="86"  y="269" class="node-lbl">1</text>
+
+  <circle cx="196" cy="212" r="20" stroke-width="2.4" class="node-left"/>
+  <text x="196" y="217" class="node-lbl">2</text>
+
+  <circle cx="328" cy="212" r="20" stroke-width="2.4" class="node-right"/>
+  <text x="328" y="217" class="node-lbl">3</text>
+
+  <circle cx="438" cy="160" r="20" stroke-width="2.4" class="node-right"/>
+  <text x="438" y="165" class="node-lbl">4</text>
+
+  <circle cx="438" cy="264" r="20" stroke-width="2.4" class="node-right"/>
+  <text x="438" y="269" class="node-lbl">5</text>
+
+  <!-- Left Card Color Legend -->
+  <line x1="28" y1="318" x2="496" y2="318" stroke="#1e293b" stroke-width="1"/>
+  <circle cx="36" cy="335" r="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+  <text x="46" y="339" class="leg-txt">Active DFS</text>
+
+  <line x1="124" y1="335" x2="144" y2="335" stroke="#22c55e" stroke-width="3"/>
+  <text x="150" y="339" class="leg-txt">Safe (low &lt;= disc)</text>
+
+  <line x1="262" y1="335" x2="282" y2="335" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="4 3"/>
+  <text x="288" y="339" class="leg-txt">Back-edge</text>
+
+  <line x1="362" y1="335" x2="382" y2="335" stroke="#ef4444" stroke-width="3.5"/>
+  <text x="388" y="339" class="leg-txt">Bridge (low &gt; disc)</text>
+
+  <!-- Right Card: Live Auxiliary State Panel -->
+  <rect x="520" y="78" width="364" height="274" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="536" y="99" class="card-hdr">Live Tarjan State</text>
+
+  <!-- State Table Header -->
+  <rect x="532" y="114" width="340" height="22" rx="5" fill="#1e293b"/>
+  <text x="552" y="129" class="mono tbl-hdr">u</text>
+  <text x="592" y="129" class="mono tbl-hdr">par</text>
+  <text x="640" y="129" class="mono tbl-hdr">disc</text>
+  <text x="692" y="129" class="mono tbl-hdr">low</text>
+  <text x="796" y="129" class="tbl-hdr">Status</text>
+
+  <!-- Bottom Narration & Progress Card Frame -->
+  <rect x="16" y="364" width="868" height="70" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <rect x="28" y="414" width="844" height="7" rx="3.5" fill="#1e293b"/>
+  <g clip-path="url(#progress-clip)">
+    <line x1="28" y1="417.5" x2="872" y2="417.5" stroke="#38bdf8" stroke-width="7" class="progress-fill"/>
+  </g>
+  <line x1="168.7" y1="414" x2="168.7" y2="421" stroke="#0f172a" stroke-width="2"/>
+  <line x1="309.3" y1="414" x2="309.3" y2="421" stroke="#0f172a" stroke-width="2"/>
+  <line x1="450.0" y1="414" x2="450.0" y2="421" stroke="#0f172a" stroke-width="2"/>
+  <line x1="590.7" y1="414" x2="590.7" y2="421" stroke="#0f172a" stroke-width="2"/>
+  <line x1="731.3" y1="414" x2="731.3" y2="421" stroke="#0f172a" stroke-width="2"/>
+
+  <!-- ================= STEP 1 ================= -->
+  <g class="step1">
+    <rect x="326" y="84" width="168" height="22" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="410" y="99" class="badge-txt" fill="#bae6fd" text-anchor="middle">Phase 1: Left Tree DFS</text>
+
+    <!-- Node d/l Badges -->
+    <rect x="50"  y="114" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="127" class="mono dl-txt" fill="#e0f2fe">d=0  l=0</text>
+    <rect x="50"  y="291" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="304" class="mono dl-txt" fill="#e0f2fe">d=1  l=1</text>
+    <rect x="170" y="245" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="206" y="258" class="mono dl-txt" fill="#bae6fd">d=2  l=2</text>
+    <rect x="282" y="245" width="72" height="19" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="318" y="258" class="mono dl-txt" fill="#64748b">d=-  l=-</text>
+    <rect x="402" y="114" width="72" height="19" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="438" y="127" class="mono dl-txt" fill="#64748b">d=-  l=-</text>
+    <rect x="402" y="291" width="72" height="19" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="438" y="304" class="mono dl-txt" fill="#64748b">d=-  l=-</text>
+
+    <!-- Timer & Table Rows -->
+    <rect x="778" y="84" width="94" height="22" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1"/>
+    <text x="825" y="99" class="mono badge-txt" fill="#bae6fd" text-anchor="middle">timer = 3</text>
+
+    <rect x="532" y="140" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="155" class="mono tbl-cell">0</text><text x="592" y="155" class="mono tbl-cell">-</text><text x="640" y="155" class="mono tbl-cell">0</text><text x="692" y="155" class="mono tbl-cell">0</text><text x="796" y="155" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="164" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="179" class="mono tbl-cell">1</text><text x="592" y="179" class="mono tbl-cell">0</text><text x="640" y="179" class="mono tbl-cell">1</text><text x="692" y="179" class="mono tbl-cell">1</text><text x="796" y="179" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="188" width="340" height="22" rx="4" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="552" y="203" class="mono tbl-cell">2</text><text x="592" y="203" class="mono tbl-cell">1</text><text x="640" y="203" class="mono tbl-cell">2</text><text x="692" y="203" class="mono tbl-cell">2</text><text x="796" y="203" class="tbl-stat" fill="#bae6fd">Exploring</text>
+
+    <rect x="532" y="212" width="340" height="22" rx="4" fill="#0b1120"/>
+    <text x="552" y="227" class="mono tbl-dim">3</text><text x="592" y="227" class="mono tbl-dim">-</text><text x="640" y="227" class="mono tbl-dim">-</text><text x="692" y="227" class="mono tbl-dim">-</text><text x="796" y="227" class="tbl-stat" fill="#64748b">Unvisited</text>
+
+    <rect x="532" y="236" width="340" height="22" rx="4" fill="#0b1120"/>
+    <text x="552" y="251" class="mono tbl-dim">4</text><text x="592" y="251" class="mono tbl-dim">-</text><text x="640" y="251" class="mono tbl-dim">-</text><text x="692" y="251" class="mono tbl-dim">-</text><text x="796" y="251" class="tbl-stat" fill="#64748b">Unvisited</text>
+
+    <rect x="532" y="260" width="340" height="22" rx="4" fill="#0b1120"/>
+    <text x="552" y="275" class="mono tbl-dim">5</text><text x="592" y="275" class="mono tbl-dim">-</text><text x="640" y="275" class="mono tbl-dim">-</text><text x="692" y="275" class="mono tbl-dim">-</text><text x="796" y="275" class="tbl-stat" fill="#64748b">Unvisited</text>
+
+    <rect x="532" y="290" width="340" height="50" rx="7" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="544" y="310" class="mono stk-txt">Stack: [0, 1, 2]</text>
+    <text x="544" y="330" class="mono chk-txt" fill="#38bdf8">Init: disc[u] = low[u] = timer++</text>
+
+    <rect x="28" y="376" width="90" height="24" rx="12" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="73" y="392" class="step-txt" fill="#bae6fd">Step 1 / 6</text>
+    <text x="130" y="392" class="cap-txt">DFS visits 0 -&gt; 1 -&gt; 2 along tree edges, assigning disc = low = 0, 1, 2.</text>
+  </g>
+
+  <!-- ================= STEP 2 ================= -->
+  <g class="step2">
+    <rect x="326" y="84" width="168" height="22" rx="6" fill="#083344" stroke="#22d3ee" stroke-width="1"/>
+    <text x="410" y="99" class="badge-txt" fill="#67e8f9" text-anchor="middle">Phase 2: Back-Edge (2, 0)</text>
+
+    <text x="146" y="168" class="mono dl-txt" fill="#22d3ee">back-edge</text>
+
+    <rect x="50"  y="114" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="127" class="mono dl-txt" fill="#e0f2fe">d=0  l=0</text>
+    <rect x="50"  y="291" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="304" class="mono dl-txt" fill="#e0f2fe">d=1  l=1</text>
+    <rect x="170" y="245" width="72" height="19" rx="5" fill="#083344" stroke="#22d3ee" stroke-width="1.6"/>
+    <text x="206" y="258" class="mono dl-txt" fill="#67e8f9">d=2  l=0</text>
+    <rect x="282" y="245" width="72" height="19" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="318" y="258" class="mono dl-txt" fill="#64748b">d=-  l=-</text>
+    <rect x="402" y="114" width="72" height="19" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="438" y="127" class="mono dl-txt" fill="#64748b">d=-  l=-</text>
+    <rect x="402" y="291" width="72" height="19" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="438" y="304" class="mono dl-txt" fill="#64748b">d=-  l=-</text>
+
+    <rect x="778" y="84" width="94" height="22" rx="6" fill="#1e293b" stroke="#22d3ee" stroke-width="1"/>
+    <text x="825" y="99" class="mono badge-txt" fill="#67e8f9" text-anchor="middle">timer = 3</text>
+
+    <rect x="532" y="140" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="155" class="mono tbl-cell">0</text><text x="592" y="155" class="mono tbl-cell">-</text><text x="640" y="155" class="mono tbl-cell">0</text><text x="692" y="155" class="mono tbl-cell">0</text><text x="796" y="155" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="164" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="179" class="mono tbl-cell">1</text><text x="592" y="179" class="mono tbl-cell">0</text><text x="640" y="179" class="mono tbl-cell">1</text><text x="692" y="179" class="mono tbl-cell">1</text><text x="796" y="179" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="188" width="340" height="22" rx="4" fill="#083344" stroke="#22d3ee" stroke-width="1"/>
+    <text x="552" y="203" class="mono tbl-cell">2</text><text x="592" y="203" class="mono tbl-cell">1</text><text x="640" y="203" class="mono tbl-cell">2</text><text x="692" y="203" class="mono tbl-cell" fill="#67e8f9">0</text><text x="796" y="203" class="tbl-stat" fill="#22d3ee">Back-edge -&gt; 0</text>
+
+    <rect x="532" y="212" width="340" height="22" rx="4" fill="#0b1120"/>
+    <text x="552" y="227" class="mono tbl-dim">3</text><text x="592" y="227" class="mono tbl-dim">-</text><text x="640" y="227" class="mono tbl-dim">-</text><text x="692" y="227" class="mono tbl-dim">-</text><text x="796" y="227" class="tbl-stat" fill="#64748b">Unvisited</text>
+
+    <rect x="532" y="236" width="340" height="22" rx="4" fill="#0b1120"/>
+    <text x="552" y="251" class="mono tbl-dim">4</text><text x="592" y="251" class="mono tbl-dim">-</text><text x="640" y="251" class="mono tbl-dim">-</text><text x="692" y="251" class="mono tbl-dim">-</text><text x="796" y="251" class="tbl-stat" fill="#64748b">Unvisited</text>
+
+    <rect x="532" y="260" width="340" height="22" rx="4" fill="#0b1120"/>
+    <text x="552" y="275" class="mono tbl-dim">5</text><text x="592" y="275" class="mono tbl-dim">-</text><text x="640" y="275" class="mono tbl-dim">-</text><text x="692" y="275" class="mono tbl-dim">-</text><text x="796" y="275" class="tbl-stat" fill="#64748b">Unvisited</text>
+
+    <rect x="532" y="290" width="340" height="50" rx="7" fill="#0b1120" stroke="#22d3ee" stroke-width="1"/>
+    <text x="544" y="310" class="mono stk-txt">Stack: [0, 1, 2]</text>
+    <text x="544" y="330" class="mono chk-txt" fill="#22d3ee">Back-edge (2,0): low[2] = min(2, disc[0]) = 0</text>
+
+    <rect x="28" y="376" width="90" height="24" rx="12" fill="#083344" stroke="#22d3ee" stroke-width="1.2"/>
+    <text x="73" y="392" class="step-txt" fill="#67e8f9">Step 2 / 6</text>
+    <text x="130" y="392" class="cap-txt">Back-edge (2, 0) reaches ancestor 0: low[2] drops to min(2, disc[0]) = 0.</text>
+  </g>
+
+  <!-- ================= STEP 3 ================= -->
+  <g class="step3">
+    <rect x="326" y="84" width="168" height="22" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="410" y="99" class="badge-txt" fill="#bae6fd" text-anchor="middle">Phase 3: Cross &amp; Explore</text>
+
+    <rect x="50"  y="114" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="127" class="mono dl-txt" fill="#e0f2fe">d=0  l=0</text>
+    <rect x="50"  y="291" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="304" class="mono dl-txt" fill="#e0f2fe">d=1  l=1</text>
+    <rect x="170" y="245" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="206" y="258" class="mono dl-txt" fill="#e0f2fe">d=2  l=0</text>
+    <rect x="282" y="245" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="318" y="258" class="mono dl-txt" fill="#e0f2fe">d=3  l=3</text>
+    <rect x="402" y="114" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="438" y="127" class="mono dl-txt" fill="#e0f2fe">d=4  l=4</text>
+    <rect x="402" y="291" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="438" y="304" class="mono dl-txt" fill="#bae6fd">d=5  l=5</text>
+
+    <rect x="778" y="84" width="94" height="22" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1"/>
+    <text x="825" y="99" class="mono badge-txt" fill="#bae6fd" text-anchor="middle">timer = 6</text>
+
+    <rect x="532" y="140" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="155" class="mono tbl-cell">0</text><text x="592" y="155" class="mono tbl-cell">-</text><text x="640" y="155" class="mono tbl-cell">0</text><text x="692" y="155" class="mono tbl-cell">0</text><text x="796" y="155" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="164" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="179" class="mono tbl-cell">1</text><text x="592" y="179" class="mono tbl-cell">0</text><text x="640" y="179" class="mono tbl-cell">1</text><text x="692" y="179" class="mono tbl-cell">1</text><text x="796" y="179" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="188" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="203" class="mono tbl-cell">2</text><text x="592" y="203" class="mono tbl-cell">1</text><text x="640" y="203" class="mono tbl-cell">2</text><text x="692" y="203" class="mono tbl-cell">0</text><text x="796" y="203" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="212" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="227" class="mono tbl-cell">3</text><text x="592" y="227" class="mono tbl-cell">2</text><text x="640" y="227" class="mono tbl-cell">3</text><text x="692" y="227" class="mono tbl-cell">3</text><text x="796" y="227" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="236" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="251" class="mono tbl-cell">4</text><text x="592" y="251" class="mono tbl-cell">3</text><text x="640" y="251" class="mono tbl-cell">4</text><text x="692" y="251" class="mono tbl-cell">4</text><text x="796" y="251" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="260" width="340" height="22" rx="4" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="552" y="275" class="mono tbl-cell">5</text><text x="592" y="275" class="mono tbl-cell">4</text><text x="640" y="275" class="mono tbl-cell">5</text><text x="692" y="275" class="mono tbl-cell">5</text><text x="796" y="275" class="tbl-stat" fill="#bae6fd">Exploring</text>
+
+    <rect x="532" y="290" width="340" height="50" rx="7" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="544" y="310" class="mono stk-txt">Stack: [0, 1, 2, 3, 4, 5]</text>
+    <text x="544" y="330" class="mono chk-txt" fill="#38bdf8">Tree path (2,3)-(3,4)-(4,5): timer = 6</text>
+
+    <rect x="28" y="376" width="90" height="24" rx="12" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="73" y="392" class="step-txt" fill="#bae6fd">Step 3 / 6</text>
+    <text x="130" y="392" class="cap-txt">DFS crosses (2, 3) into right cycle: 3 -&gt; 4 -&gt; 5 get disc = low = 3, 4, 5.</text>
+  </g>
+
+  <!-- ================= STEP 4 ================= -->
+  <g class="step4">
+    <rect x="326" y="84" width="168" height="22" rx="6" fill="#083344" stroke="#22d3ee" stroke-width="1"/>
+    <text x="410" y="99" class="badge-txt" fill="#67e8f9" text-anchor="middle">Phase 4: Right Cycle Safe</text>
+
+    <text x="386" y="265" class="mono dl-txt" fill="#22d3ee">back-edge</text>
+
+    <rect x="50"  y="114" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="127" class="mono dl-txt" fill="#e0f2fe">d=0  l=0</text>
+    <rect x="50"  y="291" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="304" class="mono dl-txt" fill="#e0f2fe">d=1  l=1</text>
+    <rect x="170" y="245" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="206" y="258" class="mono dl-txt" fill="#e0f2fe">d=2  l=0</text>
+    <rect x="282" y="245" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="318" y="258" class="mono dl-txt" fill="#bbf7d0">d=3  l=3</text>
+    <rect x="402" y="114" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="438" y="127" class="mono dl-txt" fill="#bbf7d0">d=4  l=3</text>
+    <rect x="402" y="291" width="72" height="19" rx="5" fill="#083344" stroke="#22d3ee" stroke-width="1.4"/>
+    <text x="438" y="304" class="mono dl-txt" fill="#67e8f9">d=5  l=3</text>
+
+    <rect x="778" y="84" width="94" height="22" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="1"/>
+    <text x="825" y="99" class="mono badge-txt" fill="#86efac" text-anchor="middle">timer = 6</text>
+
+    <rect x="532" y="140" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="155" class="mono tbl-cell">0</text><text x="592" y="155" class="mono tbl-cell">-</text><text x="640" y="155" class="mono tbl-cell">0</text><text x="692" y="155" class="mono tbl-cell">0</text><text x="796" y="155" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="164" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="179" class="mono tbl-cell">1</text><text x="592" y="179" class="mono tbl-cell">0</text><text x="640" y="179" class="mono tbl-cell">1</text><text x="692" y="179" class="mono tbl-cell">1</text><text x="796" y="179" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="188" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="203" class="mono tbl-cell">2</text><text x="592" y="203" class="mono tbl-cell">1</text><text x="640" y="203" class="mono tbl-cell">2</text><text x="692" y="203" class="mono tbl-cell">0</text><text x="796" y="203" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="212" width="340" height="22" rx="4" fill="#102a21" stroke="#22c55e" stroke-width="1"/>
+    <text x="552" y="227" class="mono tbl-cell">3</text><text x="592" y="227" class="mono tbl-cell">2</text><text x="640" y="227" class="mono tbl-cell">3</text><text x="692" y="227" class="mono tbl-cell" fill="#4ade80">3</text><text x="796" y="227" class="tbl-stat" fill="#4ade80">3 &lt;= 3 (Safe)</text>
+
+    <rect x="532" y="236" width="340" height="22" rx="4" fill="#102a21" stroke="#22c55e" stroke-width="1"/>
+    <text x="552" y="251" class="mono tbl-cell">4</text><text x="592" y="251" class="mono tbl-cell">3</text><text x="640" y="251" class="mono tbl-cell">4</text><text x="692" y="251" class="mono tbl-cell" fill="#4ade80">3</text><text x="796" y="251" class="tbl-stat" fill="#4ade80">3 &lt;= 4 (Safe)</text>
+
+    <rect x="532" y="260" width="340" height="22" rx="4" fill="#083344" stroke="#22d3ee" stroke-width="1"/>
+    <text x="552" y="275" class="mono tbl-cell">5</text><text x="592" y="275" class="mono tbl-cell">4</text><text x="640" y="275" class="mono tbl-cell">5</text><text x="692" y="275" class="mono tbl-cell" fill="#67e8f9">3</text><text x="796" y="275" class="tbl-stat" fill="#22d3ee">Back-edge -&gt; 3</text>
+
+    <rect x="532" y="290" width="340" height="50" rx="7" fill="#0b1120" stroke="#22c55e" stroke-width="1"/>
+    <text x="544" y="310" class="mono stk-txt">Stack: [0, 1, 2, 3]</text>
+    <text x="544" y="330" class="mono chk-txt" fill="#4ade80">Back-edge (5,3): low[5]=3 -&gt; low[4]=low[3]=3</text>
+
+    <rect x="28" y="376" width="90" height="24" rx="12" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="73" y="392" class="step-txt" fill="#bbf7d0">Step 4 / 6</text>
+    <text x="130" y="392" class="cap-txt">Back-edge (5, 3) lowers low[5] = 3; backtracking lifts safe edges (4, 5), (3, 4).</text>
+  </g>
+
+  <!-- ================= STEP 5 ================= -->
+  <g class="step5">
+    <rect x="326" y="84" width="168" height="22" rx="6" fill="#450a0a" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="410" y="99" class="badge-txt" fill="#fca5a5" text-anchor="middle">Phase 5: Bridge Detected!</text>
+
+    <!-- Bridge Callouts -->
+    <rect x="224" y="168" width="76" height="22" rx="11" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="262" y="183" class="step-txt" fill="#fecaca">BRIDGE!</text>
+    <rect x="216" y="222" width="92" height="19" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.1"/>
+    <text x="262" y="235" class="mono dl-txt" fill="#fca5a5">low[3] &gt; disc[2]</text>
+
+    <rect x="50"  y="114" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="127" class="mono dl-txt" fill="#e0f2fe">d=0  l=0</text>
+    <rect x="50"  y="291" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="86"  y="304" class="mono dl-txt" fill="#e0f2fe">d=1  l=1</text>
+    <rect x="170" y="245" width="72" height="19" rx="5" fill="#0c4a6e" stroke="#f59e0b" stroke-width="1.4"/>
+    <text x="206" y="258" class="mono dl-txt" fill="#fde68a">d=2  l=0</text>
+    <rect x="282" y="245" width="72" height="19" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.4"/>
+    <text x="318" y="258" class="mono dl-txt" fill="#fecaca">d=3  l=3</text>
+    <rect x="402" y="114" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="438" y="127" class="mono dl-txt" fill="#bbf7d0">d=4  l=3</text>
+    <rect x="402" y="291" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="438" y="304" class="mono dl-txt" fill="#bbf7d0">d=5  l=3</text>
+
+    <rect x="778" y="84" width="94" height="22" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="1"/>
+    <text x="825" y="99" class="mono badge-txt" fill="#fca5a5" text-anchor="middle">timer = 6</text>
+
+    <rect x="532" y="140" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="155" class="mono tbl-cell">0</text><text x="592" y="155" class="mono tbl-cell">-</text><text x="640" y="155" class="mono tbl-cell">0</text><text x="692" y="155" class="mono tbl-cell">0</text><text x="796" y="155" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="164" width="340" height="22" rx="4" fill="#132238"/>
+    <text x="552" y="179" class="mono tbl-cell">1</text><text x="592" y="179" class="mono tbl-cell">0</text><text x="640" y="179" class="mono tbl-cell">1</text><text x="692" y="179" class="mono tbl-cell">1</text><text x="796" y="179" class="tbl-stat" fill="#38bdf8">On stack</text>
+
+    <rect x="532" y="188" width="340" height="22" rx="4" fill="#2e2108" stroke="#f59e0b" stroke-width="1"/>
+    <text x="552" y="203" class="mono tbl-cell">2</text><text x="592" y="203" class="mono tbl-cell">1</text><text x="640" y="203" class="mono tbl-cell" fill="#fde68a">2</text><text x="692" y="203" class="mono tbl-cell">0</text><text x="796" y="203" class="tbl-stat" fill="#fbbf24">Check child 3</text>
+
+    <rect x="532" y="212" width="340" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="552" y="227" class="mono tbl-cell">3</text><text x="592" y="227" class="mono tbl-cell">2</text><text x="640" y="227" class="mono tbl-cell">3</text><text x="692" y="227" class="mono tbl-cell" fill="#fca5a5">3</text><text x="796" y="227" class="tbl-stat" fill="#f87171">3 &gt; 2 BRIDGE!</text>
+
+    <rect x="532" y="236" width="340" height="22" rx="4" fill="#102a21"/>
+    <text x="552" y="251" class="mono tbl-cell">4</text><text x="592" y="251" class="mono tbl-cell">3</text><text x="640" y="251" class="mono tbl-cell">4</text><text x="692" y="251" class="mono tbl-cell">3</text><text x="796" y="251" class="tbl-stat" fill="#4ade80">3 &lt;= 4 (Safe)</text>
+
+    <rect x="532" y="260" width="340" height="22" rx="4" fill="#102a21"/>
+    <text x="552" y="275" class="mono tbl-cell">5</text><text x="592" y="275" class="mono tbl-cell">4</text><text x="640" y="275" class="mono tbl-cell">5</text><text x="692" y="275" class="mono tbl-cell">3</text><text x="796" y="275" class="tbl-stat" fill="#4ade80">3 &lt;= 5 (Safe)</text>
+
+    <rect x="532" y="290" width="340" height="50" rx="7" fill="#0b1120" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="544" y="310" class="mono stk-txt">Stack: [0, 1, 2]</text>
+    <text x="544" y="330" class="mono chk-txt" fill="#f87171">Bridge! low[3]=3 &gt; disc[2]=2 -&gt; add (2,3)</text>
+
+    <rect x="28" y="376" width="90" height="24" rx="12" fill="#450a0a" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="73" y="392" class="step-txt" fill="#fecaca">Step 5 / 6</text>
+    <text x="130" y="392" class="cap-txt">Returning 3 -&gt; 2: strictly low[3] = 3 &gt; disc[2] = 2, so (2, 3) is a BRIDGE!</text>
+  </g>
+
+  <!-- ================= STEP 6 ================= -->
+  <g class="step6">
+    <rect x="326" y="84" width="168" height="22" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="410" y="99" class="badge-txt" fill="#bbf7d0" text-anchor="middle">Phase 6: Complete [(2,3)]</text>
+
+    <!-- Persistent Bridge Callouts -->
+    <rect x="224" y="168" width="76" height="22" rx="11" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="262" y="183" class="step-txt" fill="#fecaca">BRIDGE!</text>
+    <rect x="216" y="222" width="92" height="19" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.1"/>
+    <text x="262" y="235" class="mono dl-txt" fill="#fca5a5">low[3] &gt; disc[2]</text>
+
+    <rect x="50"  y="114" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="86"  y="127" class="mono dl-txt" fill="#bbf7d0">d=0  l=0</text>
+    <rect x="50"  y="291" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="86"  y="304" class="mono dl-txt" fill="#bbf7d0">d=1  l=0</text>
+    <rect x="170" y="245" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="206" y="258" class="mono dl-txt" fill="#bbf7d0">d=2  l=0</text>
+    <rect x="282" y="245" width="72" height="19" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="318" y="258" class="mono dl-txt" fill="#fecaca">d=3  l=3</text>
+    <rect x="402" y="114" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="438" y="127" class="mono dl-txt" fill="#bbf7d0">d=4  l=3</text>
+    <rect x="402" y="291" width="72" height="19" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="438" y="304" class="mono dl-txt" fill="#bbf7d0">d=5  l=3</text>
+
+    <rect x="778" y="84" width="94" height="22" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="825" y="99" class="mono badge-txt" fill="#bbf7d0" text-anchor="middle">timer = 6</text>
+
+    <rect x="532" y="140" width="340" height="22" rx="4" fill="#102a21"/>
+    <text x="552" y="155" class="mono tbl-cell">0</text><text x="592" y="155" class="mono tbl-cell">-</text><text x="640" y="155" class="mono tbl-cell">0</text><text x="692" y="155" class="mono tbl-cell">0</text><text x="796" y="155" class="tbl-stat" fill="#4ade80">Root done</text>
+
+    <rect x="532" y="164" width="340" height="22" rx="4" fill="#102a21" stroke="#22c55e" stroke-width="1"/>
+    <text x="552" y="179" class="mono tbl-cell">1</text><text x="592" y="179" class="mono tbl-cell">0</text><text x="640" y="179" class="mono tbl-cell">1</text><text x="692" y="179" class="mono tbl-cell" fill="#4ade80">0</text><text x="796" y="179" class="tbl-stat" fill="#4ade80">0 &lt;= 0 (Safe)</text>
+
+    <rect x="532" y="188" width="340" height="22" rx="4" fill="#102a21" stroke="#22c55e" stroke-width="1"/>
+    <text x="552" y="203" class="mono tbl-cell">2</text><text x="592" y="203" class="mono tbl-cell">1</text><text x="640" y="203" class="mono tbl-cell">2</text><text x="692" y="203" class="mono tbl-cell">0</text><text x="796" y="203" class="tbl-stat" fill="#4ade80">0 &lt;= 1 (Safe)</text>
+
+    <rect x="532" y="212" width="340" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="552" y="227" class="mono tbl-cell">3</text><text x="592" y="227" class="mono tbl-cell">2</text><text x="640" y="227" class="mono tbl-cell">3</text><text x="692" y="227" class="mono tbl-cell" fill="#fca5a5">3</text><text x="796" y="227" class="tbl-stat" fill="#f87171">3 &gt; 2 BRIDGE!</text>
+
+    <rect x="532" y="236" width="340" height="22" rx="4" fill="#102a21"/>
+    <text x="552" y="251" class="mono tbl-cell">4</text><text x="592" y="251" class="mono tbl-cell">3</text><text x="640" y="251" class="mono tbl-cell">4</text><text x="692" y="251" class="mono tbl-cell">3</text><text x="796" y="251" class="tbl-stat" fill="#4ade80">3 &lt;= 4 (Safe)</text>
+
+    <rect x="532" y="260" width="340" height="22" rx="4" fill="#102a21"/>
+    <text x="552" y="275" class="mono tbl-cell">5</text><text x="592" y="275" class="mono tbl-cell">4</text><text x="640" y="275" class="mono tbl-cell">5</text><text x="692" y="275" class="mono tbl-cell">3</text><text x="796" y="275" class="tbl-stat" fill="#4ade80">3 &lt;= 5 (Safe)</text>
+
+    <rect x="532" y="290" width="340" height="50" rx="7" fill="#0b1120" stroke="#22c55e" stroke-width="1"/>
+    <text x="544" y="310" class="mono stk-txt">Stack: []  (Traversal Complete)</text>
+    <text x="544" y="330" class="mono chk-txt" fill="#4ade80">Return: low[2]=0, low[1]=0 -&gt; Result [(2,3)]</text>
+
+    <rect x="28" y="376" width="90" height="24" rx="12" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="73" y="392" class="step-txt" fill="#bbf7d0">Step 6 / 6</text>
+    <text x="130" y="392" class="cap-txt">Unwinding 2 -&gt; 1 -&gt; 0 settles left cycle (low &lt;= disc). Bridge found: [(2, 3)].</text>
+  </g>
+</svg>

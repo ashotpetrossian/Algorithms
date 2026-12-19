@@ -1,0 +1,529 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Animated prime factorization of 360 = 2^3 * 3^2 * 5 using trial division with overflow-safe bound d &lt;= n / d">
+  <style>
+    text {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .mono {
+      font-family: Consolas, "Cascadia Code", monospace;
+    }
+
+    /* Six mutually exclusive step visibility windows over a 12s cycle */
+    @keyframes vis1 {
+      0%, 14% { opacity: 1; }
+      15%, 99% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes vis2 {
+      0%, 15.5% { opacity: 0; }
+      16.5%, 32% { opacity: 1; }
+      33%, 100% { opacity: 0; }
+    }
+    @keyframes vis3 {
+      0%, 33.5% { opacity: 0; }
+      34.5%, 51% { opacity: 1; }
+      52%, 100% { opacity: 0; }
+    }
+    @keyframes vis4 {
+      0%, 52.5% { opacity: 0; }
+      53.5%, 69% { opacity: 1; }
+      70%, 100% { opacity: 0; }
+    }
+    @keyframes vis5 {
+      0%, 70.5% { opacity: 0; }
+      71.5%, 84% { opacity: 1; }
+      85%, 100% { opacity: 0; }
+    }
+    @keyframes vis6 {
+      0%, 85.5% { opacity: 0; }
+      86.5%, 97.5% { opacity: 1; }
+      98.5%, 100% { opacity: 0; }
+    }
+
+    .s1 { animation: vis1 12s linear infinite; }
+    .s2 { animation: vis2 12s linear infinite; }
+    .s3 { animation: vis3 12s linear infinite; }
+    .s4 { animation: vis4 12s linear infinite; }
+    .s5 { animation: vis5 12s linear infinite; }
+    .s6 { animation: vis6 12s linear infinite; }
+
+    /* Progress bar */
+    @keyframes progressBar {
+      0% { transform: scaleX(0); fill: #38bdf8; }
+      52% { fill: #38bdf8; }
+      54%, 69% { fill: #f59e0b; }
+      71%, 98% { fill: #22c55e; }
+      99% { transform: scaleX(1); fill: #22c55e; }
+      100% { transform: scaleX(0); fill: #38bdf8; }
+    }
+    .prog-fill {
+      transform-origin: 30px 416.5px;
+      animation: progressBar 12s linear infinite;
+    }
+
+    /* Moving "n" pointer above quotient pipeline (centers: 64, 148, 232, 316, 400, 484) */
+    @keyframes moveNPtr {
+      0%, 14.5% { transform: translateX(0px); opacity: 1; }
+      17%, 20% { transform: translateX(84px); opacity: 1; }
+      21%, 24% { transform: translateX(168px); opacity: 1; }
+      25.5%, 37% { transform: translateX(252px); opacity: 1; }
+      39%, 43% { transform: translateX(336px); opacity: 1; }
+      45%, 84% { transform: translateX(420px); opacity: 1; }
+      86%, 98.5% { transform: translateX(420px); opacity: 0; }
+      99.5% { transform: translateX(0px); opacity: 0; }
+      100% { transform: translateX(0px); opacity: 1; }
+    }
+    .n-ptr {
+      animation: moveNPtr 12s ease-in-out infinite;
+    }
+
+    /* Quotient box states */
+    @keyframes box360 {
+      0%, 15.5% { fill: #0c4a6e; stroke: #38bdf8; opacity: 1; }
+      17%, 85% { fill: #172536; stroke: #475569; opacity: 0.92; }
+      86.5%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #0c4a6e; stroke: #38bdf8; opacity: 1; }
+    }
+    @keyframes box180 {
+      0%, 15.5% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+      17%, 20% { fill: #0c4a6e; stroke: #38bdf8; opacity: 1; }
+      21%, 97.5% { fill: #172536; stroke: #475569; opacity: 0.9; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+    }
+    @keyframes box90 {
+      0%, 19.5% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+      21%, 24% { fill: #0c4a6e; stroke: #38bdf8; opacity: 1; }
+      25.5%, 97.5% { fill: #172536; stroke: #475569; opacity: 0.9; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+    }
+    @keyframes box45 {
+      0%, 24% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+      25.5%, 37.5% { fill: #0c4a6e; stroke: #38bdf8; opacity: 1; }
+      39%, 97.5% { fill: #172536; stroke: #475569; opacity: 0.9; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+    }
+    @keyframes box15 {
+      0%, 37.5% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+      39%, 43.5% { fill: #0c4a6e; stroke: #38bdf8; opacity: 1; }
+      45%, 97.5% { fill: #172536; stroke: #475569; opacity: 0.9; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+    }
+    @keyframes box5 {
+      0%, 43.5% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+      45%, 52% { fill: #0c4a6e; stroke: #38bdf8; opacity: 1; }
+      53.5%, 69.5% { fill: #451a03; stroke: #f59e0b; opacity: 1; }
+      71.5%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.25; }
+    }
+
+    .q360 { animation: box360 12s linear infinite; }
+    .q180 { animation: box180 12s linear infinite; }
+    .q90  { animation: box90 12s linear infinite; }
+    .q45  { animation: box45 12s linear infinite; }
+    .q15  { animation: box15 12s linear infinite; }
+    .q5   { animation: box5 12s linear infinite; }
+
+    /* Text opacity for discovered quotient nodes */
+    @keyframes rev17 { 0%, 15.5% { opacity: 0.25; } 17%, 97.5% { opacity: 1; } 99%, 100% { opacity: 0.25; } }
+    @keyframes rev21 { 0%, 19.5% { opacity: 0.25; } 21%, 97.5% { opacity: 1; } 99%, 100% { opacity: 0.25; } }
+    @keyframes rev25 { 0%, 24%   { opacity: 0.25; } 25.5%, 97.5% { opacity: 1; } 99%, 100% { opacity: 0.25; } }
+    @keyframes rev39 { 0%, 37.5% { opacity: 0.25; } 39%, 97.5% { opacity: 1; } 99%, 100% { opacity: 0.25; } }
+    @keyframes rev45 { 0%, 43.5% { opacity: 0.25; } 45%, 97.5% { opacity: 1; } 99%, 100% { opacity: 0.25; } }
+    @keyframes rev71 { 0%, 70%   { opacity: 0.2; } 71.5%, 97.5% { opacity: 1; } 99%, 100% { opacity: 0.2; } }
+
+    .r17 { animation: rev17 12s linear infinite; }
+    .r21 { animation: rev21 12s linear infinite; }
+    .r25 { animation: rev25 12s linear infinite; }
+    .r39 { animation: rev39 12s linear infinite; }
+    .r45 { animation: rev45 12s linear infinite; }
+    .r71 { animation: rev71 12s linear infinite; }
+
+    /* Prime leaf circles */
+    @keyframes leaf17 {
+      0%, 15.5% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+      17%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+    }
+    @keyframes leaf21 {
+      0%, 19.5% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+      21%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+    }
+    @keyframes leaf25 {
+      0%, 24% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+      25.5%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+    }
+    @keyframes leaf39 {
+      0%, 37.5% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+      39%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+    }
+    @keyframes leaf45 {
+      0%, 43.5% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+      45%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+    }
+    @keyframes leaf71 {
+      0%, 70% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+      71.5%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.2; }
+    }
+
+    .l17 { animation: leaf17 12s linear infinite; }
+    .l21 { animation: leaf21 12s linear infinite; }
+    .l25 { animation: leaf25 12s linear infinite; }
+    .l39 { animation: leaf39 12s linear infinite; }
+    .l45 { animation: leaf45 12s linear infinite; }
+    .l71 { animation: leaf71 12s linear infinite; }
+
+    /* Moving divisor cursor in Auxiliary State Panel (x_step = 54px) */
+    @keyframes divCursor {
+      0%, 32% { transform: translateX(0px); stroke: #38bdf8; opacity: 1; }
+      34.5%, 51% { transform: translateX(54px); stroke: #38bdf8; opacity: 1; }
+      53.5%, 69.5% { transform: translateX(108px); stroke: #f59e0b; opacity: 1; }
+      71.5%, 98% { transform: translateX(108px); stroke: #f59e0b; opacity: 0.25; }
+      99.5%, 100% { transform: translateX(0px); stroke: #38bdf8; opacity: 1; }
+    }
+    .div-cursor {
+      animation: divCursor 12s ease-in-out infinite;
+    }
+
+    /* Divisor tape cell fills */
+    @keyframes divCell2 {
+      0%, 24% { fill: #0c4a6e; stroke: #38bdf8; }
+      25.5%, 97.5% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes divCell3 {
+      0%, 33% { fill: #1e293b; stroke: #475569; }
+      34.5%, 44% { fill: #0c4a6e; stroke: #38bdf8; }
+      45%, 97.5% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes divCell5 {
+      0%, 52% { fill: #1e293b; stroke: #475569; }
+      53.5%, 69.5% { fill: #451a03; stroke: #f59e0b; }
+      71.5%, 97.5% { fill: #451a03; stroke: #d97706; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes divPruned {
+      0%, 52% { fill: #1e293b; stroke: #475569; opacity: 1; }
+      53.5%, 97.5% { fill: #2a1215; stroke: #ef4444; opacity: 0.65; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 1; }
+    }
+
+    .dc2 { animation: divCell2 12s linear infinite; }
+    .dc3 { animation: divCell3 12s linear infinite; }
+    .dc5 { animation: divCell5 12s linear infinite; }
+    .dcp { animation: divPruned 12s linear infinite; }
+
+    /* Output vector slots */
+    @keyframes outSlot2 {
+      0%, 24% { fill: #1e293b; stroke: #475569; opacity: 0.35; }
+      25.5%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.35; }
+    }
+    @keyframes outSlot3 {
+      0%, 43.5% { fill: #1e293b; stroke: #475569; opacity: 0.35; }
+      45%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.35; }
+    }
+    @keyframes outSlot5 {
+      0%, 70% { fill: #1e293b; stroke: #475569; opacity: 0.35; }
+      71.5%, 97.5% { fill: #14532d; stroke: #22c55e; opacity: 1; }
+      99%, 100% { fill: #1e293b; stroke: #475569; opacity: 0.35; }
+    }
+
+    .os2 { animation: outSlot2 12s linear infinite; }
+    .os3 { animation: outSlot3 12s linear infinite; }
+    .os5 { animation: outSlot5 12s linear infinite; }
+
+    /* Bound check panel border emphasis on amber stop */
+    @keyframes boundCard {
+      0%, 52% { stroke: #334155; fill: #172033; }
+      53.5%, 69.5% { stroke: #f59e0b; fill: #22170a; }
+      71.5%, 97.5% { stroke: #22c55e; fill: #11221b; }
+      99%, 100% { stroke: #334155; fill: #172033; }
+    }
+    .bound-card { animation: boundCard 12s linear infinite; }
+  </style>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="900" height="440" rx="14" fill="#0b1120"/>
+  <rect x="2" y="2" width="896" height="436" rx="13" fill="#0b1120" stroke="#334155" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <rect x="18" y="14" width="864" height="62" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="34" y="38" font-size="17" font-weight="700" fill="#f8fafc">Prime Factorization: Trial Division (n = 360)</text>
+  <text x="34" y="59" font-size="12" fill="#94a3b8">Strip factor 2s, test odd d while d &lt;= n / d (overflow-safe sqrt bound), collect leftover prime</text>
+
+  <!-- Complexity Badge -->
+  <rect x="686" y="23" width="182" height="44" rx="8" fill="#172033" stroke="#334155" stroke-width="1"/>
+  <text x="777" y="41" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">Time: O(sqrt(n))</text>
+  <text x="777" y="57" text-anchor="middle" font-size="10.5" fill="#94a3b8">Aux Space: O(1)</text>
+
+  <!-- Color Legend Strip -->
+  <rect x="18" y="84" width="864" height="26" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+  <circle cx="40" cy="97" r="5" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="52" y="101" font-size="11" fill="#94a3b8">Pending</text>
+
+  <circle cx="154" cy="97" r="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="166" y="101" font-size="11" fill="#7dd3fc">Active (n / d)</text>
+
+  <circle cx="306" cy="97" r="5" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="318" y="101" font-size="11" fill="#4ade80">Prime Settled</text>
+
+  <circle cx="466" cy="97" r="5" fill="#451a03" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="478" y="101" font-size="11" fill="#fbbf24">Sqrt Cutoff (d &gt; n/d)</text>
+
+  <circle cx="692" cy="97" r="5" fill="#2a1215" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="704" y="101" font-size="11" fill="#f87171">Pruned / Skipped</text>
+
+  <!-- Left Panel: Division Pipeline & Factor Tree -->
+  <rect x="18" y="118" width="528" height="248" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="34" y="139" font-size="12" font-weight="700" letter-spacing="0.5" fill="#cbd5e1">DIVISION PIPELINE &amp; FACTOR TREE</text>
+  <text x="530" y="139" text-anchor="end" font-size="11" class="mono" fill="#64748b">n shrinks on each hit</text>
+
+  <!-- Moving "n" Pointer -->
+  <g class="n-ptr">
+    <rect x="46" y="150" width="36" height="18" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="64" y="163" text-anchor="middle" font-size="10.5" font-weight="700" class="mono" fill="#7dd3fc">n</text>
+    <polygon points="59,169 69,169 64,176" fill="#38bdf8"/>
+  </g>
+
+  <!-- Horizontal Division Arrows (between boxes) -->
+  <g class="r17">
+    <line x1="93" y1="202" x2="114" y2="202" stroke="#38bdf8" stroke-width="2"/>
+    <polygon points="113,197 120,202 113,207" fill="#38bdf8"/>
+    <text x="106" y="193" text-anchor="middle" font-size="10.5" font-weight="700" class="mono" fill="#7dd3fc">/2</text>
+  </g>
+  <g class="r21">
+    <line x1="177" y1="202" x2="198" y2="202" stroke="#38bdf8" stroke-width="2"/>
+    <polygon points="197,197 204,202 197,207" fill="#38bdf8"/>
+    <text x="190" y="193" text-anchor="middle" font-size="10.5" font-weight="700" class="mono" fill="#7dd3fc">/2</text>
+  </g>
+  <g class="r25">
+    <line x1="261" y1="202" x2="282" y2="202" stroke="#38bdf8" stroke-width="2"/>
+    <polygon points="281,197 288,202 281,207" fill="#38bdf8"/>
+    <text x="274" y="193" text-anchor="middle" font-size="10.5" font-weight="700" class="mono" fill="#7dd3fc">/2</text>
+  </g>
+  <g class="r39">
+    <line x1="345" y1="202" x2="366" y2="202" stroke="#38bdf8" stroke-width="2"/>
+    <polygon points="365,197 372,202 365,207" fill="#38bdf8"/>
+    <text x="358" y="193" text-anchor="middle" font-size="10.5" font-weight="700" class="mono" fill="#7dd3fc">/3</text>
+  </g>
+  <g class="r45">
+    <line x1="429" y1="202" x2="450" y2="202" stroke="#38bdf8" stroke-width="2"/>
+    <polygon points="449,197 456,202 449,207" fill="#38bdf8"/>
+    <text x="442" y="193" text-anchor="middle" font-size="10.5" font-weight="700" class="mono" fill="#7dd3fc">/3</text>
+  </g>
+
+  <!-- Quotient Boxes: 360, 180, 90, 45, 15, 5 -->
+  <rect x="37" y="180" width="54" height="44" rx="9" fill="#0c4a6e" stroke="#38bdf8" class="q360" stroke-width="1.8"/>
+  <text x="64" y="207" text-anchor="middle" font-size="15" font-weight="700" class="mono" fill="#f8fafc">360</text>
+
+  <rect x="121" y="180" width="54" height="44" rx="9" fill="#1e293b" stroke="#475569" class="q180" stroke-width="1.8"/>
+  <text x="148" y="207" text-anchor="middle" font-size="15" font-weight="700" class="mono r17" fill="#f8fafc">180</text>
+
+  <rect x="205" y="180" width="54" height="44" rx="9" fill="#1e293b" stroke="#475569" class="q90" stroke-width="1.8"/>
+  <text x="232" y="207" text-anchor="middle" font-size="15" font-weight="700" class="mono r21" fill="#f8fafc">90</text>
+
+  <rect x="289" y="180" width="54" height="44" rx="9" fill="#1e293b" stroke="#475569" class="q45" stroke-width="1.8"/>
+  <text x="316" y="207" text-anchor="middle" font-size="15" font-weight="700" class="mono r25" fill="#f8fafc">45</text>
+
+  <rect x="373" y="180" width="54" height="44" rx="9" fill="#1e293b" stroke="#475569" class="q15" stroke-width="1.8"/>
+  <text x="400" y="207" text-anchor="middle" font-size="15" font-weight="700" class="mono r39" fill="#f8fafc">15</text>
+
+  <rect x="457" y="180" width="54" height="44" rx="9" fill="#1e293b" stroke="#475569" class="q5" stroke-width="1.8"/>
+  <text x="484" y="207" text-anchor="middle" font-size="15" font-weight="700" class="mono r45" fill="#f8fafc">5</text>
+
+  <!-- Vertical Branch Lines Down to Extracted Prime Leaves -->
+  <g class="r17">
+    <line x1="64" y1="224" x2="64" y2="267" stroke="#22c55e" stroke-width="2"/>
+    <polygon points="59,266 69,266 64,273" fill="#22c55e"/>
+  </g>
+  <g class="r21">
+    <line x1="148" y1="224" x2="148" y2="267" stroke="#22c55e" stroke-width="2"/>
+    <polygon points="143,266 153,266 148,273" fill="#22c55e"/>
+  </g>
+  <g class="r25">
+    <line x1="232" y1="224" x2="232" y2="267" stroke="#22c55e" stroke-width="2"/>
+    <polygon points="227,266 237,266 232,273" fill="#22c55e"/>
+  </g>
+  <g class="r39">
+    <line x1="316" y1="224" x2="316" y2="267" stroke="#22c55e" stroke-width="2"/>
+    <polygon points="311,266 321,266 316,273" fill="#22c55e"/>
+  </g>
+  <g class="r45">
+    <line x1="400" y1="224" x2="400" y2="267" stroke="#22c55e" stroke-width="2"/>
+    <polygon points="395,266 405,266 400,273" fill="#22c55e"/>
+  </g>
+
+  <!-- Step 4 Amber Sqrt Cutoff Shield under Quotient 5 -->
+  <g class="s4">
+    <rect x="444" y="235" width="80" height="27" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="484" y="252" text-anchor="middle" font-size="10.5" font-weight="700" class="mono" fill="#fbbf24">5 &gt; 5/5 STOP</text>
+  </g>
+
+  <!-- Step 5 Leftover Prime Collection Branch -->
+  <g class="r71">
+    <line x1="484" y1="224" x2="484" y2="267" stroke="#22c55e" stroke-width="2"/>
+    <polygon points="479,266 489,266 484,273" fill="#22c55e"/>
+  </g>
+
+  <!-- Prime Factor Leaf Nodes -->
+  <circle cx="64" cy="292" r="18" fill="#1e293b" stroke="#475569" class="l17" stroke-width="1.8"/>
+  <text x="64" y="297" text-anchor="middle" font-size="14" font-weight="700" class="mono r17" fill="#86efac">2</text>
+
+  <circle cx="148" cy="292" r="18" fill="#1e293b" stroke="#475569" class="l21" stroke-width="1.8"/>
+  <text x="148" y="297" text-anchor="middle" font-size="14" font-weight="700" class="mono r21" fill="#86efac">2</text>
+
+  <circle cx="232" cy="292" r="18" fill="#1e293b" stroke="#475569" class="l25" stroke-width="1.8"/>
+  <text x="232" y="297" text-anchor="middle" font-size="14" font-weight="700" class="mono r25" fill="#86efac">2</text>
+
+  <circle cx="316" cy="292" r="18" fill="#1e293b" stroke="#475569" class="l39" stroke-width="1.8"/>
+  <text x="316" y="297" text-anchor="middle" font-size="14" font-weight="700" class="mono r39" fill="#86efac">3</text>
+
+  <circle cx="400" cy="292" r="18" fill="#1e293b" stroke="#475569" class="l45" stroke-width="1.8"/>
+  <text x="400" y="297" text-anchor="middle" font-size="14" font-weight="700" class="mono r45" fill="#86efac">3</text>
+
+  <circle cx="484" cy="292" r="18" fill="#1e293b" stroke="#475569" class="l71" stroke-width="1.8"/>
+  <text x="484" y="297" text-anchor="middle" font-size="14" font-weight="700" class="mono r71" fill="#86efac">5</text>
+
+  <!-- Prime Power Grouping Brackets & Badges -->
+  <g class="r25">
+    <path d="M 48 317 L 48 323 L 248 323 L 248 317" fill="none" stroke="#22c55e" stroke-width="1.4"/>
+    <rect x="104" y="329" width="88" height="23" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="148" y="344" text-anchor="middle" font-size="11.5" font-weight="700" class="mono" fill="#86efac">2^3 = 8</text>
+  </g>
+
+  <g class="r45">
+    <path d="M 300 317 L 300 323 L 416 323 L 416 317" fill="none" stroke="#22c55e" stroke-width="1.4"/>
+    <rect x="317" y="329" width="82" height="23" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="358" y="344" text-anchor="middle" font-size="11.5" font-weight="700" class="mono" fill="#86efac">3^2 = 9</text>
+  </g>
+
+  <g class="r71">
+    <path d="M 466 317 L 466 323 L 502 323 L 502 317" fill="none" stroke="#22c55e" stroke-width="1.4"/>
+    <rect x="450" y="329" width="68" height="23" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="484" y="344" text-anchor="middle" font-size="11.5" font-weight="700" class="mono" fill="#86efac">5^1 = 5</text>
+  </g>
+
+  <!-- Right Panel: Live Auxiliary State -->
+  <rect x="560" y="118" width="322" height="248" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="576" y="139" font-size="12" font-weight="700" letter-spacing="0.5" fill="#cbd5e1">LIVE ALGORITHM STATE</text>
+
+  <!-- Sub-card A: Divisor Tape -->
+  <rect x="576" y="151" width="290" height="63" rx="8" fill="#172033" stroke="#334155" stroke-width="1.2"/>
+  <text x="588" y="167" font-size="10.5" font-weight="600" fill="#94a3b8">TRIAL DIVISOR d  (2, then odd d += 2)</text>
+
+  <rect x="590" y="176" width="46" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" class="dc2" stroke-width="1.5"/>
+  <text x="613" y="194" text-anchor="middle" font-size="12.5" font-weight="700" class="mono" fill="#f8fafc">2</text>
+
+  <rect x="644" y="176" width="46" height="28" rx="6" fill="#1e293b" stroke="#475569" class="dc3" stroke-width="1.5"/>
+  <text x="667" y="194" text-anchor="middle" font-size="12.5" font-weight="700" class="mono" fill="#f8fafc">3</text>
+
+  <rect x="698" y="176" width="46" height="28" rx="6" fill="#1e293b" stroke="#475569" class="dc5" stroke-width="1.5"/>
+  <text x="721" y="194" text-anchor="middle" font-size="12.5" font-weight="700" class="mono" fill="#f8fafc">5</text>
+
+  <rect x="752" y="176" width="46" height="28" rx="6" fill="#1e293b" stroke="#475569" class="dcp" stroke-width="1.5"/>
+  <text x="775" y="194" text-anchor="middle" font-size="12.5" font-weight="700" class="mono" fill="#cbd5e1">7</text>
+
+  <rect x="806" y="176" width="46" height="28" rx="6" fill="#1e293b" stroke="#475569" class="dcp" stroke-width="1.5"/>
+  <text x="829" y="194" text-anchor="middle" font-size="12.5" font-weight="700" class="mono" fill="#cbd5e1">9+</text>
+
+  <!-- Sliding Divisor Cursor -->
+  <rect x="588" y="174" width="50" height="32" rx="7" fill="none" stroke="#38bdf8" stroke-width="2.2" class="div-cursor"/>
+
+  <!-- Sub-card B: Overflow-Safe Sqrt Bound Check -->
+  <rect x="576" y="222" width="290" height="63" rx="8" fill="#172033" stroke="#334155" class="bound-card" stroke-width="1.3"/>
+  <text x="588" y="239" font-size="10.5" font-weight="600" fill="#94a3b8">SQRT BOUND  (d &lt;= n / d)</text>
+
+  <!-- Step Status Badges (disjoint visibility) -->
+  <g class="s1">
+    <rect x="790" y="227" width="66" height="18" rx="4" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="823" y="240" text-anchor="middle" font-size="10" font-weight="700" class="mono" fill="#7dd3fc">EVEN</text>
+    <text x="721" y="268" text-anchor="middle" font-size="11.5" class="mono" fill="#bae6fd">n = 360: LSB is 0 -&gt; strip 2s</text>
+  </g>
+  <g class="s2">
+    <rect x="790" y="227" width="66" height="18" rx="4" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="823" y="240" text-anchor="middle" font-size="10" font-weight="700" class="mono" fill="#86efac">2 | 360</text>
+    <text x="721" y="268" text-anchor="middle" font-size="11.5" class="mono" fill="#86efac">360 -&gt; 180 -&gt; 90 -&gt; 45 (exp=3)</text>
+  </g>
+  <g class="s3">
+    <rect x="790" y="227" width="66" height="18" rx="4" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="823" y="240" text-anchor="middle" font-size="10" font-weight="700" class="mono" fill="#86efac">TRUE</text>
+    <text x="721" y="268" text-anchor="middle" font-size="11.5" class="mono" fill="#86efac">3 &lt;= 45/3 (15) -&gt; 45 -&gt; 15 -&gt; 5</text>
+  </g>
+  <g class="s4">
+    <rect x="790" y="227" width="66" height="18" rx="4" fill="#78350f" stroke="#f59e0b" stroke-width="1"/>
+    <text x="823" y="240" text-anchor="middle" font-size="10" font-weight="700" class="mono" fill="#fde68a">STOP!</text>
+    <text x="721" y="268" text-anchor="middle" font-size="11.5" font-weight="700" class="mono" fill="#fbbf24">5 &lt;= 5/5 (1) is FALSE (d &gt; sqrt)</text>
+  </g>
+  <g class="s5">
+    <rect x="790" y="227" width="66" height="18" rx="4" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="823" y="240" text-anchor="middle" font-size="10" font-weight="700" class="mono" fill="#86efac">PRIME</text>
+    <text x="721" y="268" text-anchor="middle" font-size="11.5" class="mono" fill="#86efac">Leftover n = 5 &gt; 1 is prime!</text>
+  </g>
+  <g class="s6">
+    <rect x="790" y="227" width="66" height="18" rx="4" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="823" y="240" text-anchor="middle" font-size="10" font-weight="700" class="mono" fill="#86efac">VERIFIED</text>
+    <text x="721" y="268" text-anchor="middle" font-size="11.5" font-weight="700" class="mono" fill="#4ade80">2^3 * 3^2 * 5^1 = 8 * 9 * 5 = 360</text>
+  </g>
+
+  <!-- Sub-card C: Output Vector -->
+  <rect x="576" y="293" width="290" height="63" rx="8" fill="#172033" stroke="#334155" stroke-width="1.2"/>
+  <text x="588" y="310" font-size="10.5" font-weight="600" fill="#94a3b8">OUTPUT  vector&lt;PrimeFactor&gt;</text>
+
+  <rect x="588" y="318" width="82" height="28" rx="6" fill="#1e293b" stroke="#475569" class="os2" stroke-width="1.5"/>
+  <text x="629" y="336" text-anchor="middle" font-size="12" font-weight="700" class="mono r25" fill="#86efac">{2, 3}</text>
+
+  <rect x="680" y="318" width="82" height="28" rx="6" fill="#1e293b" stroke="#475569" class="os3" stroke-width="1.5"/>
+  <text x="721" y="336" text-anchor="middle" font-size="12" font-weight="700" class="mono r45" fill="#86efac">{3, 2}</text>
+
+  <rect x="772" y="318" width="82" height="28" rx="6" fill="#1e293b" stroke="#475569" class="os5" stroke-width="1.5"/>
+  <text x="813" y="336" text-anchor="middle" font-size="12" font-weight="700" class="mono r71" fill="#86efac">{5, 1}</text>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="18" y="374" width="864" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+
+  <g class="s1">
+    <rect x="30" y="383" width="84" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="72" y="399" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7dd3fc">Step 1/6</text>
+    <text x="128" y="399" font-size="12.5" fill="#e2e8f0">Initialize n = 360. Extract all powers of 2 first so the loop checks odd divisors only.</text>
+  </g>
+
+  <g class="s2">
+    <rect x="30" y="383" width="84" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="72" y="399" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7dd3fc">Step 2/6</text>
+    <text x="128" y="399" font-size="12.5" fill="#e2e8f0">Strip factor 2s: 360 -&gt; 180 -&gt; 90 -&gt; 45 (3 divisions). Emit PrimeFactor{2, 3}.</text>
+  </g>
+
+  <g class="s3">
+    <rect x="30" y="383" width="84" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="72" y="399" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7dd3fc">Step 3/6</text>
+    <text x="128" y="399" font-size="12.5" fill="#e2e8f0">Odd d = 3 (3 &lt;= 45/3): strip 3s via 45 -&gt; 15 -&gt; 5 (2 divisions). Emit PrimeFactor{3, 2}.</text>
+  </g>
+
+  <g class="s4">
+    <rect x="30" y="383" width="84" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="72" y="399" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fbbf24">Step 4/6</text>
+    <text x="128" y="399" font-size="12.5" fill="#fde68a">Next odd d = 5 fails d &lt;= n / d (5 &gt; 5/5 = 1). Stop loop immediately; prune 7, 9+.</text>
+  </g>
+
+  <g class="s5">
+    <rect x="30" y="383" width="84" height="24" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="72" y="399" text-anchor="middle" font-size="11.5" font-weight="700" fill="#86efac">Step 5/6</text>
+    <text x="128" y="399" font-size="12.5" fill="#e2e8f0">Remaining n = 5 &gt; 1 has no prime factor &lt;= sqrt(5), so 5 is prime. Emit PrimeFactor{5, 1}.</text>
+  </g>
+
+  <g class="s6">
+    <rect x="30" y="383" width="84" height="24" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="72" y="399" text-anchor="middle" font-size="11.5" font-weight="700" fill="#86efac">Step 6/6</text>
+    <text x="128" y="399" font-size="12.5" fill="#86efac">Complete: 360 = 2^3 * 3^2 * 5^1 in just 5 divisions, overflow-safe up to UINT64_MAX.</text>
+  </g>
+
+  <!-- Progress Track & Fill -->
+  <rect x="30" y="414" width="840" height="5" rx="2.5" fill="#1e293b"/>
+  <rect x="30" y="414" width="840" height="5" rx="2.5" fill="#38bdf8" class="prog-fill"/>
+</svg>

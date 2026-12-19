@@ -1,0 +1,510 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Iterative Tarjan DFS animation finding articulation points 0 and 3 across two biconnected lobes">
+  <defs>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <filter id="glowBlue" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowRed" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="progClip">
+      <rect x="28" y="414" width="844" height="6" rx="3"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .h-title { font-size: 15px; font-weight: 700; fill: #f8fafc; }
+    .h-sub { font-size: 11px; fill: #94a3b8; }
+    .pill-txt { font-size: 10.5px; font-weight: 600; }
+    .sec-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 0.7px; fill: #64748b; }
+    .node-id { font-size: 14px; font-weight: 700; fill: #f8fafc; }
+    .badge-txt { font-size: 10.5px; font-weight: 600; }
+    .cut-tag { font-size: 10px; font-weight: 700; fill: #fecaca; }
+    .be-lbl { font-size: 10.5px; font-weight: 700; fill: #fbbf24; }
+    .leg-txt { font-size: 10.5px; fill: #cbd5e1; }
+    .tbl-hdr { font-size: 10.5px; font-weight: 700; fill: #94a3b8; }
+    .tbl-cell { font-size: 11px; fill: #e2e8f0; }
+    .rule-title { font-size: 11px; font-weight: 700; }
+    .rule-eq { font-size: 11px; fill: #e2e8f0; }
+    .step-pill { font-size: 11px; font-weight: 700; fill: #e0f2fe; }
+    .narr-txt { font-size: 12px; font-weight: 500; fill: #e2e8f0; }
+
+    /* Clean 6-step visibility windows over 12s infinite loop */
+    @keyframes visS1 { 0%, 16.4% { opacity: 1; } 16.9%, 99.6% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes visS2 { 0%, 16.4% { opacity: 0; } 16.9%, 33.1% { opacity: 1; } 33.6%, 100% { opacity: 0; } }
+    @keyframes visS3 { 0%, 33.1% { opacity: 0; } 33.6%, 49.8% { opacity: 1; } 50.3%, 100% { opacity: 0; } }
+    @keyframes visS4 { 0%, 49.8% { opacity: 0; } 50.3%, 66.4% { opacity: 1; } 66.9%, 100% { opacity: 0; } }
+    @keyframes visS5 { 0%, 66.4% { opacity: 0; } 66.9%, 83.1% { opacity: 1; } 83.6%, 100% { opacity: 0; } }
+    @keyframes visS6 { 0%, 83.1% { opacity: 0; } 83.6%, 99.6% { opacity: 1; } 100% { opacity: 0; } }
+
+    @keyframes fromS2 { 0%, 16.4% { opacity: 0; } 16.9%, 99.6% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes fromS3 { 0%, 33.1% { opacity: 0; } 33.6%, 99.6% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes fromS4 { 0%, 49.8% { opacity: 0; } 50.3%, 99.6% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes fromS5 { 0%, 66.4% { opacity: 0; } 66.9%, 99.6% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes fromS6 { 0%, 83.1% { opacity: 0; } 83.6%, 99.6% { opacity: 1; } 100% { opacity: 0; } }
+
+    @keyframes beforeS2 { 0%, 16.4% { opacity: 1; } 16.9%, 99.6% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes beforeS3 { 0%, 33.1% { opacity: 1; } 33.6%, 99.6% { opacity: 0; } 100% { opacity: 1; } }
+
+    .s1 { animation: visS1 12s linear infinite; }
+    .s2 { animation: visS2 12s linear infinite; }
+    .s3 { animation: visS3 12s linear infinite; }
+    .s4 { animation: visS4 12s linear infinite; }
+    .s5 { animation: visS5 12s linear infinite; }
+    .s6 { animation: visS6 12s linear infinite; }
+
+    .from-s2 { animation: fromS2 12s linear infinite; }
+    .from-s3 { animation: fromS3 12s linear infinite; }
+    .from-s4 { animation: fromS4 12s linear infinite; }
+    .from-s5 { animation: fromS5 12s linear infinite; }
+    .from-s6 { animation: fromS6 12s linear infinite; }
+
+    .before-s2 { animation: beforeS2 12s linear infinite; }
+    .before-s3 { animation: beforeS3 12s linear infinite; }
+
+    /* DFS active cursor moving across vertex coordinates */
+    @keyframes cursorMove {
+      0%, 3.5%   { transform: translate(208px, 212px); }
+      6.0%, 9.5% { transform: translate(92px, 152px); }
+      12.0%, 30.0% { transform: translate(92px, 272px); }
+      33.5%, 36.5% { transform: translate(208px, 212px); }
+      38.5%, 41.5% { transform: translate(324px, 212px); }
+      43.5%, 46.5% { transform: translate(440px, 152px); }
+      48.5%, 64.0% { transform: translate(440px, 272px); }
+      67.5%, 81.5% { transform: translate(324px, 212px); }
+      84.5%, 99.0% { transform: translate(208px, 212px); }
+      100%         { transform: translate(208px, 212px); }
+    }
+    .dfs-cursor { animation: cursorMove 12s ease-in-out infinite; }
+
+    /* Dashed back-edge flow animation */
+    @keyframes dashFlow {
+      0%   { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .back-flow {
+      stroke-dasharray: 7 5;
+      animation: dashFlow 0.9s linear infinite;
+    }
+
+    /* Progress bar sweep */
+    @keyframes progSweep {
+      0%   { stroke-dashoffset: 844; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .prog-fill {
+      stroke-dasharray: 844;
+      animation: progSweep 12s linear infinite;
+    }
+
+    /* Node state color transitions */
+    @keyframes node0Style {
+      0%, 82.8%  { fill: #172554; stroke: #38bdf8; }
+      84.0%, 99.0% { fill: #7f1d1d; stroke: #ef4444; }
+      100%       { fill: #172554; stroke: #38bdf8; }
+    }
+    @keyframes node1Style {
+      0%, 16.0%  { fill: #172554; stroke: #38bdf8; }
+      17.5%, 99.0% { fill: #14532d; stroke: #22c55e; }
+      100%       { fill: #172554; stroke: #38bdf8; }
+    }
+    @keyframes node2Style {
+      0%, 16.0%  { fill: #172554; stroke: #38bdf8; }
+      17.5%, 32.5% { fill: #451a03; stroke: #f59e0b; }
+      34.0%, 99.0% { fill: #14532d; stroke: #22c55e; }
+      100%       { fill: #172554; stroke: #38bdf8; }
+    }
+    @keyframes node3Style {
+      0%, 32.8%  { fill: #1e293b; stroke: #475569; }
+      34.0%, 66.0% { fill: #172554; stroke: #38bdf8; }
+      67.5%, 99.0% { fill: #7f1d1d; stroke: #ef4444; }
+      100%       { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes node4Style {
+      0%, 32.8%  { fill: #1e293b; stroke: #475569; }
+      34.0%, 66.0% { fill: #172554; stroke: #38bdf8; }
+      67.5%, 99.0% { fill: #14532d; stroke: #22c55e; }
+      100%       { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes node5Style {
+      0%, 32.8%  { fill: #1e293b; stroke: #475569; }
+      34.0%, 49.5% { fill: #172554; stroke: #38bdf8; }
+      51.0%, 66.0% { fill: #451a03; stroke: #f59e0b; }
+      67.5%, 99.0% { fill: #14532d; stroke: #22c55e; }
+      100%       { fill: #1e293b; stroke: #475569; }
+    }
+
+    .n0 { animation: node0Style 12s linear infinite; }
+    .n1 { animation: node1Style 12s linear infinite; }
+    .n2 { animation: node2Style 12s linear infinite; }
+    .n3 { animation: node3Style 12s linear infinite; }
+    .n4 { animation: node4Style 12s linear infinite; }
+    .n5 { animation: node5Style 12s linear infinite; }
+
+    /* Disc/low badge pill border + fill transitions */
+    @keyframes badge1Style {
+      0%, 16.0%  { fill: #0c4a6e; stroke: #38bdf8; }
+      17.5%, 99.0% { fill: #052e16; stroke: #22c55e; }
+      100%       { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes badge2Style {
+      0%, 16.0%  { fill: #0c4a6e; stroke: #38bdf8; }
+      17.5%, 32.5% { fill: #451a03; stroke: #f59e0b; }
+      34.0%, 99.0% { fill: #052e16; stroke: #22c55e; }
+      100%       { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes badge3Style {
+      0%, 32.8%  { fill: #1e293b; stroke: #334155; }
+      34.0%, 66.0% { fill: #0c4a6e; stroke: #38bdf8; }
+      67.5%, 99.0% { fill: #450a0a; stroke: #ef4444; }
+      100%       { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes badge4Style {
+      0%, 32.8%  { fill: #1e293b; stroke: #334155; }
+      34.0%, 49.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      51.0%, 66.0% { fill: #451a03; stroke: #f59e0b; }
+      67.5%, 99.0% { fill: #052e16; stroke: #22c55e; }
+      100%       { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes badge5Style {
+      0%, 32.8%  { fill: #1e293b; stroke: #334155; }
+      34.0%, 49.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      51.0%, 66.0% { fill: #451a03; stroke: #f59e0b; }
+      67.5%, 99.0% { fill: #052e16; stroke: #22c55e; }
+      100%       { fill: #1e293b; stroke: #334155; }
+    }
+
+    .b0 { animation: node0Style 12s linear infinite; }
+    .b1 { animation: badge1Style 12s linear infinite; }
+    .b2 { animation: badge2Style 12s linear infinite; }
+    .b3 { animation: badge3Style 12s linear infinite; }
+    .b4 { animation: badge4Style 12s linear infinite; }
+    .b5 { animation: badge5Style 12s linear infinite; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="0" y="0" width="900" height="440" rx="14" fill="#0b1120"/>
+  <rect x="1" y="1" width="898" height="438" rx="14" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <rect x="16" y="12" width="868" height="50" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="34" class="h-title">Articulation Points (Cut Vertices) — Iterative Tarjan DFS</text>
+  <text x="32" y="52" class="h-sub">Undirected Graph (V = 6, E = 7)  |  Two Biconnected Lobes + Bridge (0, 3)</text>
+
+  <rect x="664" y="23" width="98" height="28" rx="6" fill="#172554" stroke="#38bdf8" stroke-width="1"/>
+  <text x="713" y="41" text-anchor="middle" class="pill-txt mono" fill="#bae6fd">Time O(V+E)</text>
+  <rect x="772" y="23" width="98" height="28" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+  <text x="821" y="41" text-anchor="middle" class="pill-txt mono" fill="#cbd5e1">Space O(V+E)</text>
+
+  <!-- Main Visual Stage (Left) -->
+  <rect x="16" y="74" width="500" height="284" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="32" y="95" class="sec-lbl">DFS TREE &amp; BACK-EDGE STAGE</text>
+
+  <!-- Subtle Biconnected Lobe Halos -->
+  <ellipse cx="144" cy="212" rx="104" ry="96" fill="#1e293b" fill-opacity="0.22" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+  <ellipse cx="388" cy="212" rx="104" ry="96" fill="#1e293b" fill-opacity="0.22" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- Base Idle Graph Edges -->
+  <line x1="208" y1="212" x2="92"  y2="152" stroke="#334155" stroke-width="2.5"/>
+  <line x1="92"  y1="152" x2="92"  y2="272" stroke="#334155" stroke-width="2.5"/>
+  <line x1="92"  y1="272" x2="208" y2="212" stroke="#334155" stroke-width="2.5"/>
+  <line x1="208" y1="212" x2="324" y2="212" stroke="#334155" stroke-width="2.5"/>
+  <line x1="324" y1="212" x2="440" y2="152" stroke="#334155" stroke-width="2.5"/>
+  <line x1="440" y1="152" x2="440" y2="272" stroke="#334155" stroke-width="2.5"/>
+  <line x1="440" y1="272" x2="324" y2="212" stroke="#334155" stroke-width="2.5"/>
+
+  <!-- Active Tree Edges (Cyan) -->
+  <line x1="208" y1="212" x2="92"  y2="152" stroke="#38bdf8" stroke-width="3.4"/>
+  <line x1="92"  y1="152" x2="92"  y2="272" stroke="#38bdf8" stroke-width="3.4"/>
+  <g class="from-s3">
+    <line x1="208" y1="212" x2="324" y2="212" stroke="#38bdf8" stroke-width="3.4"/>
+    <line x1="324" y1="212" x2="440" y2="152" stroke="#38bdf8" stroke-width="3.4"/>
+    <line x1="440" y1="152" x2="440" y2="272" stroke="#38bdf8" stroke-width="3.4"/>
+  </g>
+
+  <!-- Step 6 Bridge Split Highlight on (0, 3) -->
+  <g class="s6">
+    <line x1="208" y1="212" x2="324" y2="212" stroke="#ef4444" stroke-width="3.8" stroke-dasharray="6 5"/>
+  </g>
+
+  <!-- Animated Back-Edges (Dashed Amber Pulling Low Upward) -->
+  <g class="from-s2">
+    <line x1="112.4" y1="261.4" x2="187.6" y2="222.6" stroke="#f59e0b" stroke-width="3.2" class="back-flow" marker-end="url(#arrowAmber)"/>
+    <rect x="104" y="207" width="54" height="17" rx="4" fill="#451a03" fill-opacity="0.92" stroke="#f59e0b" stroke-width="0.9"/>
+    <text x="131" y="219" text-anchor="middle" class="be-lbl mono">2 -&gt; 0</text>
+  </g>
+  <g class="from-s4">
+    <line x1="419.6" y1="261.4" x2="344.4" y2="222.6" stroke="#f59e0b" stroke-width="3.2" class="back-flow" marker-end="url(#arrowAmber)"/>
+    <rect x="374" y="207" width="54" height="17" rx="4" fill="#451a03" fill-opacity="0.92" stroke="#f59e0b" stroke-width="0.9"/>
+    <text x="401" y="219" text-anchor="middle" class="be-lbl mono">5 -&gt; 3</text>
+  </g>
+
+  <!-- Cut Vertex Pulsing Outer Halos -->
+  <g class="from-s5">
+    <circle cx="324" cy="212" r="28" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" filter="url(#glowRed)"/>
+  </g>
+  <g class="s6">
+    <circle cx="208" cy="212" r="28" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" filter="url(#glowRed)"/>
+  </g>
+
+  <!-- Active DFS Cursor Ring -->
+  <g class="dfs-cursor">
+    <circle cx="0" cy="0" r="27" fill="none" stroke="#38bdf8" stroke-width="2.4" filter="url(#glowBlue)"/>
+  </g>
+
+  <!-- Graph Vertices -->
+  <circle cx="208" cy="212" r="21" stroke-width="2.4" class="n0"/>
+  <text x="208" y="217" text-anchor="middle" class="node-id">0</text>
+
+  <circle cx="92" cy="152" r="21" stroke-width="2.4" class="n1"/>
+  <text x="92" y="157" text-anchor="middle" class="node-id">1</text>
+
+  <circle cx="92" cy="272" r="21" stroke-width="2.4" class="n2"/>
+  <text x="92" y="277" text-anchor="middle" class="node-id">2</text>
+
+  <circle cx="324" cy="212" r="21" stroke-width="2.4" class="n3"/>
+  <text x="324" y="217" text-anchor="middle" class="node-id">3</text>
+
+  <circle cx="440" cy="152" r="21" stroke-width="2.4" class="n4"/>
+  <text x="440" y="157" text-anchor="middle" class="node-id">4</text>
+
+  <circle cx="440" cy="272" r="21" stroke-width="2.4" class="n5"/>
+  <text x="440" y="277" text-anchor="middle" class="node-id">5</text>
+
+  <!-- Vertex disc / low Badges -->
+  <!-- Node 0 Badge (Above) -->
+  <rect x="166" y="156" width="84" height="19" rx="5" stroke-width="1.2" class="b0"/>
+  <text x="208" y="169" text-anchor="middle" class="badge-txt mono" fill="#f8fafc">d=0  l=0</text>
+
+  <!-- Node 1 Badge (Above) -->
+  <rect x="50" y="106" width="84" height="19" rx="5" stroke-width="1.2" class="b1"/>
+  <text x="92" y="119" text-anchor="middle" class="badge-txt mono s1" fill="#bae6fd">d=1  l=1</text>
+  <text x="92" y="119" text-anchor="middle" class="badge-txt mono from-s2" fill="#86efac">d=1  l=0</text>
+
+  <!-- Node 2 Badge (Below) -->
+  <rect x="50" y="299" width="84" height="19" rx="5" stroke-width="1.2" class="b2"/>
+  <text x="92" y="312" text-anchor="middle" class="badge-txt mono s1" fill="#bae6fd">d=2  l=2</text>
+  <text x="92" y="312" text-anchor="middle" class="badge-txt mono s2" fill="#fde68a">d=2  l=0</text>
+  <text x="92" y="312" text-anchor="middle" class="badge-txt mono from-s3" fill="#86efac">d=2  l=0</text>
+
+  <!-- Node 3 Badge (Above) -->
+  <rect x="282" y="156" width="84" height="19" rx="5" stroke-width="1.2" class="b3"/>
+  <text x="324" y="169" text-anchor="middle" class="badge-txt mono before-s3" fill="#64748b">d=-  l=-</text>
+  <text x="324" y="169" text-anchor="middle" class="badge-txt mono s3" fill="#bae6fd">d=3  l=3</text>
+  <text x="324" y="169" text-anchor="middle" class="badge-txt mono s4" fill="#bae6fd">d=3  l=3</text>
+  <text x="324" y="169" text-anchor="middle" class="badge-txt mono from-s5" fill="#fecaca">d=3  l=3</text>
+
+  <!-- Node 4 Badge (Above) -->
+  <rect x="398" y="106" width="84" height="19" rx="5" stroke-width="1.2" class="b4"/>
+  <text x="440" y="119" text-anchor="middle" class="badge-txt mono before-s3" fill="#64748b">d=-  l=-</text>
+  <text x="440" y="119" text-anchor="middle" class="badge-txt mono s3" fill="#bae6fd">d=4  l=4</text>
+  <text x="440" y="119" text-anchor="middle" class="badge-txt mono s4" fill="#fde68a">d=4  l=3</text>
+  <text x="440" y="119" text-anchor="middle" class="badge-txt mono from-s5" fill="#86efac">d=4  l=3</text>
+
+  <!-- Node 5 Badge (Below) -->
+  <rect x="398" y="299" width="84" height="19" rx="5" stroke-width="1.2" class="b5"/>
+  <text x="440" y="312" text-anchor="middle" class="badge-txt mono before-s3" fill="#64748b">d=-  l=-</text>
+  <text x="440" y="312" text-anchor="middle" class="badge-txt mono s3" fill="#bae6fd">d=5  l=5</text>
+  <text x="440" y="312" text-anchor="middle" class="badge-txt mono s4" fill="#fde68a">d=5  l=3</text>
+  <text x="440" y="312" text-anchor="middle" class="badge-txt mono from-s5" fill="#86efac">d=5  l=3</text>
+
+  <!-- Cut Vertex Callout Pills below Nodes 0 & 3 -->
+  <g class="from-s5">
+    <rect x="278" y="256" width="92" height="19" rx="5" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="324" y="269" text-anchor="middle" class="cut-tag mono">CUT (low&gt;=d)</text>
+  </g>
+  <g class="s6">
+    <rect x="164" y="256" width="88" height="19" rx="5" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="208" y="269" text-anchor="middle" class="cut-tag mono">CUT (root)</text>
+  </g>
+
+  <!-- Color Legend inside Stage Bottom -->
+  <line x1="28" y1="326" x2="504" y2="326" stroke="#1e293b" stroke-width="1"/>
+  <circle cx="42" cy="342" r="5" fill="#172554" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="53" y="346" class="leg-txt">Active / Tree</text>
+
+  <line x1="142" y1="342" x2="164" y2="342" stroke="#f59e0b" stroke-width="2.4" stroke-dasharray="5 3"/>
+  <text x="171" y="346" class="leg-txt">Back-Edge Pull</text>
+
+  <circle cx="272" cy="342" r="5" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+  <text x="283" y="346" class="leg-txt">Biconnected Safe</text>
+
+  <circle cx="400" cy="342" r="5" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.8"/>
+  <text x="411" y="346" class="leg-txt">Cut Vertex</text>
+
+  <!-- Live Auxiliary State Panel (Right) -->
+  <rect x="528" y="74" width="356" height="284" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="544" y="95" class="sec-lbl">LIVE DFS STATE &amp; CUT-VERTEX RULES</text>
+
+  <!-- State Table -->
+  <rect x="542" y="106" width="328" height="172" rx="8" fill="#131c31" stroke="#1e293b" stroke-width="1"/>
+  <text x="562" y="123" text-anchor="middle" class="tbl-hdr mono">u</text>
+  <text x="606" y="123" text-anchor="middle" class="tbl-hdr mono">disc</text>
+  <text x="652" y="123" text-anchor="middle" class="tbl-hdr mono">low</text>
+  <text x="698" y="123" text-anchor="middle" class="tbl-hdr mono">par</text>
+  <text x="742" y="123" text-anchor="middle" class="tbl-hdr mono">ch</text>
+  <text x="816" y="123" text-anchor="middle" class="tbl-hdr mono">status</text>
+  <line x1="542" y1="130" x2="870" y2="130" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Row Highlights Synced to Phases -->
+  <rect x="544" y="132" width="324" height="22" rx="4" fill="#7f1d1d" fill-opacity="0.38" class="s6"/>
+  <rect x="544" y="156" width="324" height="22" rx="4" fill="#14532d" fill-opacity="0.35" class="s2"/>
+  <rect x="544" y="180" width="324" height="22" rx="4" fill="#78350f" fill-opacity="0.4" class="s2"/>
+  <rect x="544" y="204" width="324" height="22" rx="4" fill="#7f1d1d" fill-opacity="0.38" class="from-s5"/>
+  <rect x="544" y="228" width="324" height="22" rx="4" fill="#78350f" fill-opacity="0.35" class="s4"/>
+  <rect x="544" y="252" width="324" height="22" rx="4" fill="#78350f" fill-opacity="0.4" class="s4"/>
+
+  <!-- Row 0 -->
+  <text x="562" y="147" text-anchor="middle" class="tbl-cell mono">0</text>
+  <text x="606" y="147" text-anchor="middle" class="tbl-cell mono">0</text>
+  <text x="652" y="147" text-anchor="middle" class="tbl-cell mono">0</text>
+  <text x="698" y="147" text-anchor="middle" class="tbl-cell mono">-</text>
+  <text x="742" y="147" text-anchor="middle" class="tbl-cell mono before-s3">1</text>
+  <text x="742" y="147" text-anchor="middle" class="tbl-cell mono from-s3" fill="#38bdf8">2</text>
+  <text x="816" y="147" text-anchor="middle" class="tbl-cell mono before-s3" fill="#93c5fd">root</text>
+  <text x="816" y="147" text-anchor="middle" class="tbl-cell mono s3" fill="#93c5fd">root (ch=2)</text>
+  <text x="816" y="147" text-anchor="middle" class="tbl-cell mono s4" fill="#93c5fd">root (ch=2)</text>
+  <text x="816" y="147" text-anchor="middle" class="tbl-cell mono s5" fill="#93c5fd">root (ch=2)</text>
+  <text x="816" y="147" text-anchor="middle" class="tbl-cell mono s6" fill="#f87171" font-weight="700">CUT (ch=2)</text>
+
+  <!-- Row 1 -->
+  <line x1="548" y1="154" x2="864" y2="154" stroke="#1e293b" stroke-width="0.8"/>
+  <text x="562" y="171" text-anchor="middle" class="tbl-cell mono">1</text>
+  <text x="606" y="171" text-anchor="middle" class="tbl-cell mono">1</text>
+  <text x="652" y="171" text-anchor="middle" class="tbl-cell mono s1">1</text>
+  <text x="652" y="171" text-anchor="middle" class="tbl-cell mono from-s2" fill="#4ade80">0</text>
+  <text x="698" y="171" text-anchor="middle" class="tbl-cell mono">0</text>
+  <text x="742" y="171" text-anchor="middle" class="tbl-cell mono">1</text>
+  <text x="816" y="171" text-anchor="middle" class="tbl-cell mono s1" fill="#93c5fd">dfs</text>
+  <text x="816" y="171" text-anchor="middle" class="tbl-cell mono from-s2" fill="#4ade80">safe (&lt;1)</text>
+
+  <!-- Row 2 -->
+  <line x1="548" y1="178" x2="864" y2="178" stroke="#1e293b" stroke-width="0.8"/>
+  <text x="562" y="195" text-anchor="middle" class="tbl-cell mono">2</text>
+  <text x="606" y="195" text-anchor="middle" class="tbl-cell mono">2</text>
+  <text x="652" y="195" text-anchor="middle" class="tbl-cell mono s1">2</text>
+  <text x="652" y="195" text-anchor="middle" class="tbl-cell mono from-s2" fill="#fbbf24">0</text>
+  <text x="698" y="195" text-anchor="middle" class="tbl-cell mono">1</text>
+  <text x="742" y="195" text-anchor="middle" class="tbl-cell mono">0</text>
+  <text x="816" y="195" text-anchor="middle" class="tbl-cell mono s1" fill="#93c5fd">dfs</text>
+  <text x="816" y="195" text-anchor="middle" class="tbl-cell mono s2" fill="#fbbf24">back 2-&gt;0</text>
+  <text x="816" y="195" text-anchor="middle" class="tbl-cell mono from-s3" fill="#4ade80">safe</text>
+
+  <!-- Row 3 -->
+  <line x1="548" y1="202" x2="864" y2="202" stroke="#1e293b" stroke-width="0.8"/>
+  <text x="562" y="219" text-anchor="middle" class="tbl-cell mono">3</text>
+  <text x="606" y="219" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="606" y="219" text-anchor="middle" class="tbl-cell mono from-s3">3</text>
+  <text x="652" y="219" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="652" y="219" text-anchor="middle" class="tbl-cell mono from-s3">3</text>
+  <text x="698" y="219" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="698" y="219" text-anchor="middle" class="tbl-cell mono from-s3">0</text>
+  <text x="742" y="219" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">0</text>
+  <text x="742" y="219" text-anchor="middle" class="tbl-cell mono from-s3">1</text>
+  <text x="816" y="219" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">unvisited</text>
+  <text x="816" y="219" text-anchor="middle" class="tbl-cell mono s3" fill="#93c5fd">dfs</text>
+  <text x="816" y="219" text-anchor="middle" class="tbl-cell mono s4" fill="#93c5fd">dfs</text>
+  <text x="816" y="219" text-anchor="middle" class="tbl-cell mono from-s5" fill="#f87171" font-weight="700">CUT (&gt;=3)</text>
+
+  <!-- Row 4 -->
+  <line x1="548" y1="226" x2="864" y2="226" stroke="#1e293b" stroke-width="0.8"/>
+  <text x="562" y="243" text-anchor="middle" class="tbl-cell mono">4</text>
+  <text x="606" y="243" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="606" y="243" text-anchor="middle" class="tbl-cell mono from-s3">4</text>
+  <text x="652" y="243" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="652" y="243" text-anchor="middle" class="tbl-cell mono s3">4</text>
+  <text x="652" y="243" text-anchor="middle" class="tbl-cell mono from-s4" fill="#fbbf24">3</text>
+  <text x="698" y="243" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="698" y="243" text-anchor="middle" class="tbl-cell mono from-s3">3</text>
+  <text x="742" y="243" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">0</text>
+  <text x="742" y="243" text-anchor="middle" class="tbl-cell mono from-s3">1</text>
+  <text x="816" y="243" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">unvisited</text>
+  <text x="816" y="243" text-anchor="middle" class="tbl-cell mono s3" fill="#93c5fd">dfs</text>
+  <text x="816" y="243" text-anchor="middle" class="tbl-cell mono s4" fill="#fbbf24">low=3</text>
+  <text x="816" y="243" text-anchor="middle" class="tbl-cell mono from-s5" fill="#4ade80">safe</text>
+
+  <!-- Row 5 -->
+  <line x1="548" y1="250" x2="864" y2="250" stroke="#1e293b" stroke-width="0.8"/>
+  <text x="562" y="267" text-anchor="middle" class="tbl-cell mono">5</text>
+  <text x="606" y="267" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="606" y="267" text-anchor="middle" class="tbl-cell mono from-s3">5</text>
+  <text x="652" y="267" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="652" y="267" text-anchor="middle" class="tbl-cell mono s3">5</text>
+  <text x="652" y="267" text-anchor="middle" class="tbl-cell mono from-s4" fill="#fbbf24">3</text>
+  <text x="698" y="267" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">-</text>
+  <text x="698" y="267" text-anchor="middle" class="tbl-cell mono from-s3">4</text>
+  <text x="742" y="267" text-anchor="middle" class="tbl-cell mono">0</text>
+  <text x="816" y="267" text-anchor="middle" class="tbl-cell mono before-s3" fill="#64748b">unvisited</text>
+  <text x="816" y="267" text-anchor="middle" class="tbl-cell mono s3" fill="#93c5fd">dfs</text>
+  <text x="816" y="267" text-anchor="middle" class="tbl-cell mono s4" fill="#fbbf24">back 5-&gt;3</text>
+  <text x="816" y="267" text-anchor="middle" class="tbl-cell mono from-s5" fill="#4ade80">safe</text>
+
+  <!-- Live Invariant / Rule Box (Right Bottom) -->
+  <rect x="542" y="286" width="328" height="60" rx="8" fill="#131c31" stroke="#334155" stroke-width="1"/>
+
+  <g class="s1">
+    <text x="556" y="307" class="rule-title" fill="#38bdf8">DFS Tree Discovery (Lobe 1)</text>
+    <text x="556" y="328" class="rule-eq mono">disc[u] = low[u] = timer++  (0 -&gt; 1 -&gt; 2)</text>
+  </g>
+  <g class="s2">
+    <text x="556" y="307" class="rule-title" fill="#fbbf24">Back-Edge Pull (2 -&gt; 0) Bypasses Node 1</text>
+    <text x="556" y="328" class="rule-eq mono">low[2]=min(2,disc[0])=0 &lt; disc[1]=1 (Safe)</text>
+  </g>
+  <g class="s3">
+    <text x="556" y="307" class="rule-title" fill="#38bdf8">Root 0 Branches Into 2nd Subtree (Lobe 2)</text>
+    <text x="556" y="328" class="rule-eq mono">children[0]=2, walk 3 -&gt; 4 -&gt; 5</text>
+  </g>
+  <g class="s4">
+    <text x="556" y="307" class="rule-title" fill="#fbbf24">Back-Edge Pull (5 -&gt; 3) Stays Inside Lobe 2</text>
+    <text x="556" y="328" class="rule-eq mono">low[5]=min(5,disc[3])=3 -&gt; low[4]=3</text>
+  </g>
+  <g class="s5">
+    <text x="556" y="307" class="rule-title" fill="#f87171">Non-Root Cut Rule: low[child] &gt;= disc[u]</text>
+    <text x="556" y="328" class="rule-eq mono">low[4]=3 &gt;= disc[3]=3 -&gt; Node 3 is CUT!</text>
+  </g>
+  <g class="s6">
+    <text x="556" y="307" class="rule-title" fill="#f87171">Root Cut Rule: children[root] &gt; 1</text>
+    <text x="556" y="328" class="rule-eq mono">children[0]=2 &gt; 1 -&gt; Node 0 is CUT! {0, 3}</text>
+  </g>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="16" y="370" width="868" height="58" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Step Pill -->
+  <rect x="28" y="381" width="84" height="24" rx="6" fill="#172554" stroke="#38bdf8" stroke-width="1"/>
+  <text x="70" y="397" text-anchor="middle" class="step-pill mono s1">Step 1/6</text>
+  <text x="70" y="397" text-anchor="middle" class="step-pill mono s2">Step 2/6</text>
+  <text x="70" y="397" text-anchor="middle" class="step-pill mono s3">Step 3/6</text>
+  <text x="70" y="397" text-anchor="middle" class="step-pill mono s4">Step 4/6</text>
+  <text x="70" y="397" text-anchor="middle" class="step-pill mono s5">Step 5/6</text>
+  <text x="70" y="397" text-anchor="middle" class="step-pill mono s6">Step 6/6</text>
+
+  <!-- Synced One-Line Captions -->
+  <text x="126" y="397" class="narr-txt s1">Start DFS at root 0 and traverse tree path 0 -&gt; 1 -&gt; 2, initializing disc and low values (0, 1, 2).</text>
+  <text x="126" y="397" class="narr-txt s2">Back-edge 2 -&gt; 0 pulls low[2]=0 and low[1]=0. Since low[2]=0 &lt; disc[1]=1, node 1 is biconnected (safe).</text>
+  <text x="126" y="397" class="narr-txt s3">Backtrack to root 0 and explore its 2nd DFS child 3 (children[0]=2), then traverse 3 -&gt; 4 -&gt; 5.</text>
+  <text x="126" y="397" class="narr-txt s4">Back-edge 5 -&gt; 3 pulls low[5]=3 and propagates low[4]=3 upward, never reaching strictly above node 3.</text>
+  <text x="126" y="397" class="narr-txt s5">Non-root test at 3: child 4 has low[4]=3 &gt;= disc[3]=3, proving node 3 is an Articulation Point!</text>
+  <text x="126" y="397" class="narr-txt s6">Root test at 0: children[0]=2 &gt; 1, so root 0 is also an Articulation Point. Final cut vertices: {0, 3}.</text>
+
+  <!-- Progress Bar Track + Step Markers + Fill -->
+  <rect x="28" y="414" width="844" height="6" rx="3" fill="#1e293b"/>
+  <line x1="28" y1="417" x2="872" y2="417" stroke="#38bdf8" stroke-width="6" clip-path="url(#progClip)" class="prog-fill"/>
+  <line x1="168.7" y1="413" x2="168.7" y2="421" stroke="#0f172a" stroke-width="1.5"/>
+  <line x1="309.3" y1="413" x2="309.3" y2="421" stroke="#0f172a" stroke-width="1.5"/>
+  <line x1="450.0" y1="413" x2="450.0" y2="421" stroke="#0f172a" stroke-width="1.5"/>
+  <line x1="590.7" y1="413" x2="590.7" y2="421" stroke="#0f172a" stroke-width="1.5"/>
+  <line x1="731.3" y1="413" x2="731.3" y2="421" stroke="#0f172a" stroke-width="1.5"/>
+</svg>

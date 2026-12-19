@@ -1,0 +1,585 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Knuth-Morris-Pratt (KMP) string matching animation showing sliding pattern ababd across text ababababd using LPS border reuse without backtracking index i">
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .hdr-title { font-size: 16px; font-weight: 700; fill: #f8fafc; }
+    .hdr-sub { font-size: 11.5px; fill: #94a3b8; }
+    .sec-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; fill: #64748b; }
+    .row-lbl { font-size: 12px; font-weight: 700; }
+    .idx { font-size: 10.5px; fill: #64748b; font-family: Consolas, "Cascadia Code", monospace; }
+    .ch { font-size: 17px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; fill: #f8fafc; text-anchor: middle; }
+    .lps-ch { font-size: 13.5px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; fill: #e2e8f0; text-anchor: middle; }
+    .lps-val { font-size: 14px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; fill: #93c5fd; text-anchor: middle; }
+    .leg-txt { font-size: 11px; fill: #cbd5e1; }
+    .ptr-txt { font-size: 11px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; text-anchor: middle; }
+    .metric-lbl { font-size: 10px; fill: #94a3b8; text-anchor: middle; }
+    .metric-val { font-size: 15px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; text-anchor: middle; }
+    .status-txt { font-size: 11.5px; font-weight: 600; font-family: Consolas, "Cascadia Code", monospace; text-anchor: middle; }
+    .step-pill-txt { font-size: 11px; font-weight: 700; text-anchor: middle; }
+    .narr-txt { font-size: 12.5px; font-weight: 600; }
+
+    /* Seamless 12s cycle across 6 phases:
+       Ph1 [0,18):  Align 0 match P[0..3] ("abab")
+       Ph2 [18,34): Mismatch at i=4, j=4 ('a' != 'd')
+       Ph3 [34,52): Reuse "ab" via LPS[3]=2 and slide to Align 2 (i stays 4)
+       Ph4 [52,68): Align 2 match P[2..3], mismatch at i=6, j=4
+       Ph5 [68,83): Reuse "ab" via LPS[3]=2 and slide to Align 4 (i stays 6)
+       Ph6 [83,100): Align 4 scan T[6..8] and full match @ index 4
+    */
+
+    @keyframes stageFade {
+      0% { opacity: 0; }
+      1.2%, 97.4% { opacity: 1; }
+      98.4%, 100% { opacity: 0; }
+    }
+    @keyframes patShift {
+      0%, 39.0% { transform: translateX(0px); }
+      45.0%, 72.0% { transform: translateX(104px); }
+      78.0%, 98.8% { transform: translateX(208px); }
+      99.2%, 100% { transform: translateX(0px); }
+    }
+    @keyframes ptrMoveI {
+      0%, 3.9% { transform: translateX(0px); }
+      4.5%, 8.4% { transform: translateX(52px); }
+      9.0%, 12.9% { transform: translateX(104px); }
+      13.5%, 17.4% { transform: translateX(156px); }
+      18.0%, 55.9% { transform: translateX(208px); }
+      56.5%, 60.4% { transform: translateX(260px); }
+      61.0%, 86.4% { transform: translateX(312px); }
+      87.0%, 90.4% { transform: translateX(364px); }
+      91.0%, 98.8% { transform: translateX(416px); }
+      99.2%, 100% { transform: translateX(0px); }
+    }
+    @keyframes ptrMoveJ {
+      0%, 3.9% { transform: translateX(0px); }
+      4.5%, 8.4% { transform: translateX(52px); }
+      9.0%, 12.9% { transform: translateX(104px); }
+      13.5%, 17.4% { transform: translateX(156px); }
+      18.0%, 39.0% { transform: translateX(208px); }
+      45.0%, 55.9% { transform: translateX(104px); }
+      56.5%, 60.4% { transform: translateX(156px); }
+      61.0%, 72.0% { transform: translateX(208px); }
+      78.0%, 86.4% { transform: translateX(104px); }
+      87.0%, 90.4% { transform: translateX(156px); }
+      91.0%, 98.8% { transform: translateX(208px); }
+      99.2%, 100% { transform: translateX(0px); }
+    }
+
+    /* Discrete phase visibility (strictly disjoint via step-end) */
+    @keyframes visPh1 { 0% { opacity: 1; } 18% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visPh2 { 0% { opacity: 0; } 18% { opacity: 1; } 34% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visPh3 { 0% { opacity: 0; } 34% { opacity: 1; } 52% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visPh4 { 0% { opacity: 0; } 52% { opacity: 1; } 68% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visPh5 { 0% { opacity: 0; } 68% { opacity: 1; } 83% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visPh6 { 0% { opacity: 0; } 83% { opacity: 1; } 100% { opacity: 1; } }
+
+    /* Sub-phase readouts and badges */
+    @keyframes visPh4a { 0% { opacity: 0; } 52% { opacity: 1; } 61% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visPh4b { 0% { opacity: 0; } 61% { opacity: 1; } 68% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visPh6a { 0% { opacity: 0; } 83% { opacity: 1; } 92.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visPh6b { 0% { opacity: 0; } 92.5% { opacity: 1; } 100% { opacity: 1; } }
+    @keyframes visMatchBanner { 0% { opacity: 0; } 92.5% { opacity: 1; } 98.4% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visReuseFrame { 0% { opacity: 0; } 34% { opacity: 1; } 50.5% { opacity: 0; } 68% { opacity: 1; } 81.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visReuseT1 { 0% { opacity: 0; } 34% { opacity: 1; } 50.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visReuseT2 { 0% { opacity: 0; } 68% { opacity: 1; } 81.5% { opacity: 0; } 100% { opacity: 0; } }
+
+    /* Pointer index text states */
+    @keyframes visI0 { 0% { opacity: 1; } 4.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visI1 { 0% { opacity: 0; } 4.5% { opacity: 1; } 9% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visI2 { 0% { opacity: 0; } 9% { opacity: 1; } 13.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visI3 { 0% { opacity: 0; } 13.5% { opacity: 1; } 18% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visI4 { 0% { opacity: 0; } 18% { opacity: 1; } 56.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visI5 { 0% { opacity: 0; } 56.5% { opacity: 1; } 61% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visI6 { 0% { opacity: 0; } 61% { opacity: 1; } 87% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visI7 { 0% { opacity: 0; } 87% { opacity: 1; } 91% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visI8 { 0% { opacity: 0; } 91% { opacity: 1; } 100% { opacity: 1; } }
+
+    @keyframes visJ0 { 0% { opacity: 1; } 4.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visJ1 { 0% { opacity: 0; } 4.5% { opacity: 1; } 9% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visJ2 { 0% { opacity: 0; } 9% { opacity: 1; } 13.5% { opacity: 0; } 42% { opacity: 1; } 56.5% { opacity: 0; } 75% { opacity: 1; } 87% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visJ3 { 0% { opacity: 0; } 13.5% { opacity: 1; } 18% { opacity: 0; } 56.5% { opacity: 1; } 61% { opacity: 0; } 87% { opacity: 1; } 91% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visJ4 { 0% { opacity: 0; } 18% { opacity: 1; } 42% { opacity: 0; } 61% { opacity: 1; } 75% { opacity: 0; } 91% { opacity: 1; } 100% { opacity: 1; } }
+    @keyframes visAuxJ4 { 0% { opacity: 0; } 18% { opacity: 1; } 42% { opacity: 0; } 61% { opacity: 1; } 75% { opacity: 0; } 91% { opacity: 1; } 93% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visAuxJ5 { 0% { opacity: 0; } 93% { opacity: 1; } 100% { opacity: 1; } }
+
+    @keyframes visAlg0 { 0% { opacity: 1; } 42% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visAlg2 { 0% { opacity: 0; } 42% { opacity: 1; } 75% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes visAlg4 { 0% { opacity: 0; } 75% { opacity: 1; } 100% { opacity: 1; } }
+
+    /* Text cell fills and strokes */
+    @keyframes cellT0 {
+      0%, 1.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      2.2%, 33.8% { fill: #14532d; stroke: #22c55e; }
+      34.2%, 98.4% { fill: #131c2e; stroke: #334155; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellT1 {
+      0%, 4.2% { fill: #1e293b; stroke: #475569; }
+      4.5%, 6.3% { fill: #0c4a6e; stroke: #38bdf8; }
+      6.7%, 33.8% { fill: #14532d; stroke: #22c55e; }
+      34.2%, 98.4% { fill: #131c2e; stroke: #334155; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellT2 {
+      0%, 8.7% { fill: #1e293b; stroke: #475569; }
+      9.0%, 10.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      11.2%, 33.8% { fill: #14532d; stroke: #22c55e; }
+      34.2%, 50.5% { fill: #451a03; stroke: #f59e0b; }
+      51.0%, 67.8% { fill: #14532d; stroke: #22c55e; }
+      68.2%, 98.4% { fill: #131c2e; stroke: #334155; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellT3 {
+      0%, 13.2% { fill: #1e293b; stroke: #475569; }
+      13.5%, 15.3% { fill: #0c4a6e; stroke: #38bdf8; }
+      15.7%, 33.8% { fill: #14532d; stroke: #22c55e; }
+      34.2%, 50.5% { fill: #451a03; stroke: #f59e0b; }
+      51.0%, 67.8% { fill: #14532d; stroke: #22c55e; }
+      68.2%, 98.4% { fill: #131c2e; stroke: #334155; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellT4 {
+      0%, 17.7% { fill: #1e293b; stroke: #475569; }
+      18.0%, 33.8% { fill: #7f1d1d; stroke: #ef4444; }
+      34.2%, 51.8% { fill: #1e293b; stroke: #475569; }
+      52.0%, 53.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      54.2%, 67.8% { fill: #14532d; stroke: #22c55e; }
+      68.2%, 81.5% { fill: #451a03; stroke: #f59e0b; }
+      82.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellT5 {
+      0%, 56.2% { fill: #1e293b; stroke: #475569; }
+      56.5%, 58.3% { fill: #0c4a6e; stroke: #38bdf8; }
+      58.7%, 67.8% { fill: #14532d; stroke: #22c55e; }
+      68.2%, 81.5% { fill: #451a03; stroke: #f59e0b; }
+      82.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellT6 {
+      0%, 60.7% { fill: #1e293b; stroke: #475569; }
+      61.0%, 67.8% { fill: #7f1d1d; stroke: #ef4444; }
+      68.2%, 82.8% { fill: #1e293b; stroke: #475569; }
+      83.0%, 84.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      85.2%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellT7 {
+      0%, 86.7% { fill: #1e293b; stroke: #475569; }
+      87.0%, 88.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      89.2%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellT8 {
+      0%, 90.7% { fill: #1e293b; stroke: #475569; }
+      91.0%, 92.3% { fill: #0c4a6e; stroke: #38bdf8; }
+      92.6%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+
+    /* Pattern cell fills and strokes */
+    @keyframes cellP0 {
+      0%, 1.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      2.2%, 33.8% { fill: #14532d; stroke: #22c55e; }
+      34.2%, 50.5% { fill: #451a03; stroke: #f59e0b; }
+      51.0%, 67.8% { fill: #14532d; stroke: #22c55e; }
+      68.2%, 81.5% { fill: #451a03; stroke: #f59e0b; }
+      82.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellP1 {
+      0%, 4.2% { fill: #1e293b; stroke: #475569; }
+      4.5%, 6.3% { fill: #0c4a6e; stroke: #38bdf8; }
+      6.7%, 33.8% { fill: #14532d; stroke: #22c55e; }
+      34.2%, 50.5% { fill: #451a03; stroke: #f59e0b; }
+      51.0%, 67.8% { fill: #14532d; stroke: #22c55e; }
+      68.2%, 81.5% { fill: #451a03; stroke: #f59e0b; }
+      82.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellP2 {
+      0%, 8.7% { fill: #1e293b; stroke: #475569; }
+      9.0%, 10.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      11.2%, 33.8% { fill: #14532d; stroke: #22c55e; }
+      34.2%, 51.8% { fill: #1e293b; stroke: #475569; }
+      52.0%, 53.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      54.2%, 67.8% { fill: #14532d; stroke: #22c55e; }
+      68.2%, 82.8% { fill: #1e293b; stroke: #475569; }
+      83.0%, 84.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      85.2%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellP3 {
+      0%, 13.2% { fill: #1e293b; stroke: #475569; }
+      13.5%, 15.3% { fill: #0c4a6e; stroke: #38bdf8; }
+      15.7%, 33.8% { fill: #14532d; stroke: #22c55e; }
+      34.2%, 56.2% { fill: #1e293b; stroke: #475569; }
+      56.5%, 58.3% { fill: #0c4a6e; stroke: #38bdf8; }
+      58.7%, 67.8% { fill: #14532d; stroke: #22c55e; }
+      68.2%, 86.7% { fill: #1e293b; stroke: #475569; }
+      87.0%, 88.8% { fill: #0c4a6e; stroke: #38bdf8; }
+      89.2%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes cellP4 {
+      0%, 17.7% { fill: #1e293b; stroke: #475569; }
+      18.0%, 33.8% { fill: #7f1d1d; stroke: #ef4444; }
+      34.2%, 60.7% { fill: #1e293b; stroke: #475569; }
+      61.0%, 67.8% { fill: #7f1d1d; stroke: #ef4444; }
+      68.2%, 90.7% { fill: #1e293b; stroke: #475569; }
+      91.0%, 92.3% { fill: #0c4a6e; stroke: #38bdf8; }
+      92.6%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+
+    /* Active LPS[3] = 2 lookup highlight */
+    @keyframes lpsLookupBox {
+      0%, 33.5% { fill: #1e293b; stroke: #475569; stroke-width: 1.2; }
+      34.2%, 51.5% { fill: #451a03; stroke: #f59e0b; stroke-width: 2.2; }
+      52.2%, 67.5% { fill: #1e293b; stroke: #475569; stroke-width: 1.2; }
+      68.2%, 82.5% { fill: #451a03; stroke: #f59e0b; stroke-width: 2.2; }
+      83.2%, 100% { fill: #1e293b; stroke: #475569; stroke-width: 1.2; }
+    }
+    @keyframes lpsLookupTxt {
+      0%, 33.5% { fill: #93c5fd; }
+      34.2%, 51.5% { fill: #fbbf24; }
+      52.2%, 67.5% { fill: #93c5fd; }
+      68.2%, 82.5% { fill: #fbbf24; }
+      83.2%, 100% { fill: #93c5fd; }
+    }
+    @keyframes lpsMismatchChar {
+      0%, 17.7% { fill: #1e293b; stroke: #475569; }
+      18.0%, 33.8% { fill: #7f1d1d; stroke: #ef4444; }
+      34.2%, 60.7% { fill: #1e293b; stroke: #475569; }
+      61.0%, 67.8% { fill: #7f1d1d; stroke: #ef4444; }
+      68.2%, 92.3% { fill: #1e293b; stroke: #475569; }
+      92.6%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      99%, 100% { fill: #1e293b; stroke: #475569; }
+    }
+
+    @keyframes progSweep {
+      0% { stroke-dashoffset: 831; }
+      98.5% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .stage-fade { animation: stageFade 12s linear infinite; }
+    .pat-group { animation: patShift 12s ease-in-out infinite; }
+    .ptr-i { animation: ptrMoveI 12s ease-out infinite; }
+    .ptr-j { animation: ptrMoveJ 12s ease-out infinite; }
+
+    .ph1 { animation: visPh1 12s step-end infinite; }
+    .ph2 { animation: visPh2 12s step-end infinite; }
+    .ph3 { animation: visPh3 12s step-end infinite; }
+    .ph4 { animation: visPh4 12s step-end infinite; }
+    .ph5 { animation: visPh5 12s step-end infinite; }
+    .ph6 { animation: visPh6 12s step-end infinite; }
+
+    .ph4a { animation: visPh4a 12s step-end infinite; }
+    .ph4b { animation: visPh4b 12s step-end infinite; }
+    .ph6a { animation: visPh6a 12s step-end infinite; }
+    .ph6b { animation: visPh6b 12s step-end infinite; }
+    .match-banner { animation: visMatchBanner 12s step-end infinite; }
+    .reuse-frame { animation: visReuseFrame 12s step-end infinite; }
+    .reuse-t1 { animation: visReuseT1 12s step-end infinite; }
+    .reuse-t2 { animation: visReuseT2 12s step-end infinite; }
+
+    .ti0 { animation: visI0 12s step-end infinite; }
+    .ti1 { animation: visI1 12s step-end infinite; }
+    .ti2 { animation: visI2 12s step-end infinite; }
+    .ti3 { animation: visI3 12s step-end infinite; }
+    .ti4 { animation: visI4 12s step-end infinite; }
+    .ti5 { animation: visI5 12s step-end infinite; }
+    .ti6 { animation: visI6 12s step-end infinite; }
+    .ti7 { animation: visI7 12s step-end infinite; }
+    .ti8 { animation: visI8 12s step-end infinite; }
+
+    .pj0 { animation: visJ0 12s step-end infinite; }
+    .pj1 { animation: visJ1 12s step-end infinite; }
+    .pj2 { animation: visJ2 12s step-end infinite; }
+    .pj3 { animation: visJ3 12s step-end infinite; }
+    .pj4 { animation: visJ4 12s step-end infinite; }
+    .aux-j4 { animation: visAuxJ4 12s step-end infinite; }
+    .aux-j5 { animation: visAuxJ5 12s step-end infinite; }
+
+    .alg0 { animation: visAlg0 12s step-end infinite; }
+    .alg2 { animation: visAlg2 12s step-end infinite; }
+    .alg4 { animation: visAlg4 12s step-end infinite; }
+
+    .t0 { animation: cellT0 12s linear infinite; }
+    .t1 { animation: cellT1 12s linear infinite; }
+    .t2 { animation: cellT2 12s linear infinite; }
+    .t3 { animation: cellT3 12s linear infinite; }
+    .t4 { animation: cellT4 12s linear infinite; }
+    .t5 { animation: cellT5 12s linear infinite; }
+    .t6 { animation: cellT6 12s linear infinite; }
+    .t7 { animation: cellT7 12s linear infinite; }
+    .t8 { animation: cellT8 12s linear infinite; }
+
+    .p0 { animation: cellP0 12s linear infinite; }
+    .p1 { animation: cellP1 12s linear infinite; }
+    .p2 { animation: cellP2 12s linear infinite; }
+    .p3 { animation: cellP3 12s linear infinite; }
+    .p4 { animation: cellP4 12s linear infinite; }
+
+    .lps-box3 { animation: lpsLookupBox 12s linear infinite; }
+    .lps-txt3 { animation: lpsLookupTxt 12s linear infinite; }
+    .lps-char4 { animation: lpsMismatchChar 12s linear infinite; }
+    .prog-bar { animation: progSweep 12s linear infinite; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="0" y="0" width="900" height="440" rx="14" fill="#0b1120"/>
+  <rect x="2" y="2" width="896" height="436" rx="13" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Zone 1: Header Bar -->
+  <rect x="18" y="14" width="864" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="34" y="37" class="hdr-title">Knuth-Morris-Pratt (KMP) String Matching</text>
+  <text x="34" y="55" class="hdr-sub">Text T = "ababababd" (n = 9)   |   Pattern P = "ababd" (m = 5)   |   Text pointer i never backtracks</text>
+  <rect x="662" y="26" width="98" height="28" rx="6" fill="#0c2d48" stroke="#0284c7" stroke-width="1"/>
+  <text x="711" y="44" class="mono" font-size="11" font-weight="700" fill="#38bdf8" text-anchor="middle">Time: O(n+m)</text>
+  <rect x="768" y="26" width="98" height="28" rx="6" fill="#1e1b4b" stroke="#6366f1" stroke-width="1"/>
+  <text x="817" y="44" class="mono" font-size="11" font-weight="700" fill="#a5b4fc" text-anchor="middle">Space: O(m)</text>
+
+  <!-- Zone 2: Main Visual Stage (Left) -->
+  <rect x="18" y="78" width="558" height="248" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="34" y="98" class="sec-lbl">SEARCH TRACE — SLIDING PATTERN ALIGNMENT</text>
+
+  <!-- Full-Match Banner (Phase 6b) -->
+  <g class="match-banner">
+    <rect x="382" y="84" width="180" height="22" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.3"/>
+    <text x="472" y="99" class="mono" font-size="11" font-weight="700" fill="#4ade80" text-anchor="middle">MATCH FOUND @ index 4</text>
+  </g>
+
+  <g class="stage-fade">
+    <!-- Moving Text Pointer i (strictly monotonic 0 -> 8) -->
+    <g class="ptr-i">
+      <rect x="97" y="110" width="44" height="20" rx="5" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.4"/>
+      <polygon points="119,140 114,132 124,132" fill="#38bdf8"/>
+      <text x="119" y="124" class="ptr-txt ti0" fill="#38bdf8">i=0</text>
+      <text x="119" y="124" class="ptr-txt ti1" fill="#38bdf8">i=1</text>
+      <text x="119" y="124" class="ptr-txt ti2" fill="#38bdf8">i=2</text>
+      <text x="119" y="124" class="ptr-txt ti3" fill="#38bdf8">i=3</text>
+      <text x="119" y="124" class="ptr-txt ti4" fill="#38bdf8">i=4</text>
+      <text x="119" y="124" class="ptr-txt ti5" fill="#38bdf8">i=5</text>
+      <text x="119" y="124" class="ptr-txt ti6" fill="#38bdf8">i=6</text>
+      <text x="119" y="124" class="ptr-txt ti7" fill="#38bdf8">i=7</text>
+      <text x="119" y="124" class="ptr-txt ti8" fill="#38bdf8">i=8</text>
+    </g>
+
+    <!-- Text Index Labels 0..8 -->
+    <text x="119" y="151" class="idx" text-anchor="middle">0</text>
+    <text x="171" y="151" class="idx" text-anchor="middle">1</text>
+    <text x="223" y="151" class="idx" text-anchor="middle">2</text>
+    <text x="275" y="151" class="idx" text-anchor="middle">3</text>
+    <text x="327" y="151" class="idx" text-anchor="middle">4</text>
+    <text x="379" y="151" class="idx" text-anchor="middle">5</text>
+    <text x="431" y="151" class="idx" text-anchor="middle">6</text>
+    <text x="483" y="151" class="idx" text-anchor="middle">7</text>
+    <text x="535" y="151" class="idx" text-anchor="middle">8</text>
+
+    <!-- Text Row -->
+    <text x="34" y="183" class="row-lbl" fill="#94a3b8">Text T</text>
+    <rect x="96"  y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t0"/><text x="119" y="184" class="ch">a</text>
+    <rect x="148" y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t1"/><text x="171" y="184" class="ch">b</text>
+    <rect x="200" y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t2"/><text x="223" y="184" class="ch">a</text>
+    <rect x="252" y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t3"/><text x="275" y="184" class="ch">b</text>
+    <rect x="304" y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t4"/><text x="327" y="184" class="ch">a</text>
+    <rect x="356" y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t5"/><text x="379" y="184" class="ch">b</text>
+    <rect x="408" y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t6"/><text x="431" y="184" class="ch">a</text>
+    <rect x="460" y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t7"/><text x="483" y="184" class="ch">b</text>
+    <rect x="512" y="157" width="46" height="42" rx="6" stroke-width="1.6" class="t8"/><text x="535" y="184" class="ch">d</text>
+
+    <!-- Amber Border Highlight Frames on Text Suffixes -->
+    <rect x="197" y="154" width="104" height="48" rx="8" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3" class="reuse-t1"/>
+    <rect x="301" y="154" width="104" height="48" rx="8" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3" class="reuse-t2"/>
+
+    <!-- Final Green Full-Match Highlight Frame on T[4..8] -->
+    <rect x="301" y="154" width="260" height="48" rx="8" fill="none" stroke="#22c55e" stroke-width="2.4" class="match-banner"/>
+
+    <!-- Middle Gap Callouts (y = 207..223) -->
+    <g class="ph2">
+      <rect x="304" y="207" width="46" height="16" rx="4" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+      <text x="327" y="219" class="mono" font-size="10.5" font-weight="700" fill="#fecaca" text-anchor="middle">a != d</text>
+    </g>
+    <g class="ph3">
+      <rect x="191" y="207" width="116" height="16" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+      <text x="249" y="219" class="mono" font-size="10" font-weight="700" fill="#fde68a" text-anchor="middle">reuse "ab" (lps=2)</text>
+    </g>
+    <g class="ph4b">
+      <rect x="408" y="207" width="46" height="16" rx="4" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+      <text x="431" y="219" class="mono" font-size="10.5" font-weight="700" fill="#fecaca" text-anchor="middle">a != d</text>
+    </g>
+    <g class="ph5">
+      <rect x="295" y="207" width="116" height="16" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+      <text x="353" y="219" class="mono" font-size="10" font-weight="700" fill="#fde68a" text-anchor="middle">reuse "ab" (lps=2)</text>
+    </g>
+
+    <!-- Pattern Row Label (stationary) -->
+    <text x="34" y="257" class="row-lbl" fill="#38bdf8">Pattern P</text>
+
+    <!-- Sliding Pattern Group (Align 0 -> Align 2 -> Align 4) -->
+    <g class="pat-group">
+      <rect x="96"  y="231" width="46" height="42" rx="6" stroke-width="1.6" class="p0"/><text x="119" y="258" class="ch">a</text>
+      <rect x="148" y="231" width="46" height="42" rx="6" stroke-width="1.6" class="p1"/><text x="171" y="258" class="ch">b</text>
+      <rect x="200" y="231" width="46" height="42" rx="6" stroke-width="1.6" class="p2"/><text x="223" y="258" class="ch">a</text>
+      <rect x="252" y="231" width="46" height="42" rx="6" stroke-width="1.6" class="p3"/><text x="275" y="258" class="ch">b</text>
+      <rect x="304" y="231" width="46" height="42" rx="6" stroke-width="1.6" class="p4"/><text x="327" y="258" class="ch">d</text>
+
+      <!-- Amber Border Highlight on P[0..1] during Reuse -->
+      <rect x="93" y="228" width="104" height="48" rx="8" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3" class="reuse-frame"/>
+
+      <!-- Final Green Full-Match Highlight Frame on P[0..4] -->
+      <rect x="93" y="228" width="260" height="48" rx="8" fill="none" stroke="#22c55e" stroke-width="2.4" class="match-banner"/>
+
+      <!-- Pattern Index Labels 0..4 -->
+      <text x="119" y="287" class="idx" text-anchor="middle">0</text>
+      <text x="171" y="287" class="idx" text-anchor="middle">1</text>
+      <text x="223" y="287" class="idx" text-anchor="middle">2</text>
+      <text x="275" y="287" class="idx" text-anchor="middle">3</text>
+      <text x="327" y="287" class="idx" text-anchor="middle">4</text>
+
+      <!-- Moving Pattern Pointer j -->
+      <g class="ptr-j">
+        <polygon points="119,291 114,299 124,299" fill="#fbbf24"/>
+        <rect x="97" y="299" width="44" height="20" rx="5" fill="#2e1d06" stroke="#fbbf24" stroke-width="1.4"/>
+        <text x="119" y="313" class="ptr-txt pj0" fill="#fbbf24">j=0</text>
+        <text x="119" y="313" class="ptr-txt pj1" fill="#fbbf24">j=1</text>
+        <text x="119" y="313" class="ptr-txt pj2" fill="#fbbf24">j=2</text>
+        <text x="119" y="313" class="ptr-txt pj3" fill="#fbbf24">j=3</text>
+        <text x="119" y="313" class="ptr-txt pj4" fill="#fbbf24">j=4</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Zone 3: Live Auxiliary State Panel (Right) -->
+  <rect x="588" y="78" width="294" height="248" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="604" y="98" class="sec-lbl">PREFIX TABLE (LPS)</text>
+  <text x="604" y="114" class="hdr-sub" font-size="10.5">Longest proper prefix = suffix of P[0..k]</text>
+
+  <!-- LPS Table Row Labels -->
+  <text x="604" y="131" class="idx">k</text>
+  <text x="604" y="154" class="idx" fill="#94a3b8">P[k]</text>
+  <text x="604" y="185" class="idx" fill="#38bdf8">lps[k]</text>
+
+  <!-- LPS Table Columns k=0..4 -->
+  <text x="668" y="131" class="idx" text-anchor="middle">0</text>
+  <text x="714" y="131" class="idx" text-anchor="middle">1</text>
+  <text x="760" y="131" class="idx" text-anchor="middle">2</text>
+  <text x="806" y="131" class="idx" text-anchor="middle">3</text>
+  <text x="852" y="131" class="idx" text-anchor="middle">4</text>
+
+  <rect x="648" y="136" width="40" height="24" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/><text x="668" y="153" class="lps-ch">a</text>
+  <rect x="694" y="136" width="40" height="24" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/><text x="714" y="153" class="lps-ch">b</text>
+  <rect x="740" y="136" width="40" height="24" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/><text x="760" y="153" class="lps-ch">a</text>
+  <rect x="786" y="136" width="40" height="24" rx="5" class="lps-box3"/><text x="806" y="153" class="lps-ch">b</text>
+  <rect x="832" y="136" width="40" height="24" rx="5" stroke-width="1.2" class="lps-char4"/><text x="852" y="153" class="lps-ch">d</text>
+
+  <rect x="648" y="165" width="40" height="28" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/><text x="668" y="184" class="lps-val">0</text>
+  <rect x="694" y="165" width="40" height="28" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/><text x="714" y="184" class="lps-val">0</text>
+  <rect x="740" y="165" width="40" height="28" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/><text x="760" y="184" class="lps-val">1</text>
+  <rect x="786" y="165" width="40" height="28" rx="5" class="lps-box3"/><text x="806" y="184" class="lps-val lps-txt3">2</text>
+  <rect x="832" y="165" width="40" height="28" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/><text x="852" y="184" class="lps-val">0</text>
+
+  <line x1="604" y1="205" x2="868" y2="205" stroke="#1e293b" stroke-width="1.2"/>
+
+  <!-- Live Pointers & Invariant -->
+  <text x="604" y="222" class="sec-lbl">LIVE POINTERS &amp; INVARIANT</text>
+
+  <!-- Metric Box 1: Text i -->
+  <rect x="604" y="230" width="82" height="44" rx="7" fill="#171f33" stroke="#334155" stroke-width="1.1"/>
+  <text x="645" y="245" class="metric-lbl">Text i</text>
+  <text x="645" y="266" class="metric-val ti0" fill="#38bdf8">0</text>
+  <text x="645" y="266" class="metric-val ti1" fill="#38bdf8">1</text>
+  <text x="645" y="266" class="metric-val ti2" fill="#38bdf8">2</text>
+  <text x="645" y="266" class="metric-val ti3" fill="#38bdf8">3</text>
+  <text x="645" y="266" class="metric-val ti4" fill="#38bdf8">4</text>
+  <text x="645" y="266" class="metric-val ti5" fill="#38bdf8">5</text>
+  <text x="645" y="266" class="metric-val ti6" fill="#38bdf8">6</text>
+  <text x="645" y="266" class="metric-val ti7" fill="#38bdf8">7</text>
+  <text x="645" y="266" class="metric-val ti8" fill="#38bdf8">8</text>
+
+  <!-- Metric Box 2: Pattern j -->
+  <rect x="694" y="230" width="82" height="44" rx="7" fill="#171f33" stroke="#334155" stroke-width="1.1"/>
+  <text x="735" y="245" class="metric-lbl">Pattern j</text>
+  <text x="735" y="266" class="metric-val pj0" fill="#fbbf24">0</text>
+  <text x="735" y="266" class="metric-val pj1" fill="#fbbf24">1</text>
+  <text x="735" y="266" class="metric-val pj2" fill="#fbbf24">2</text>
+  <text x="735" y="266" class="metric-val pj3" fill="#fbbf24">3</text>
+  <text x="735" y="266" class="metric-val aux-j4" fill="#fbbf24">4</text>
+  <text x="735" y="266" class="metric-val aux-j5" fill="#4ade80">5 (m)</text>
+
+  <!-- Metric Box 3: Align (i - j) -->
+  <rect x="784" y="230" width="84" height="44" rx="7" fill="#171f33" stroke="#334155" stroke-width="1.1"/>
+  <text x="826" y="245" class="metric-lbl">Align (i-j)</text>
+  <text x="826" y="266" class="metric-val alg0" fill="#e2e8f0">0</text>
+  <text x="826" y="266" class="metric-val alg2" fill="#e2e8f0">2</text>
+  <text x="826" y="266" class="metric-val alg4" fill="#4ade80">4</text>
+
+  <!-- Live Action Status Readout -->
+  <rect x="604" y="283" width="264" height="30" rx="6" fill="#171f33" stroke="#334155" stroke-width="1.1"/>
+  <text x="736" y="302" class="status-txt ph1" fill="#4ade80">T[0..3] == P[0..3] ("abab")</text>
+  <text x="736" y="302" class="status-txt ph2" fill="#f87171">T[4]='a' != P[4]='d' (fail)</text>
+  <text x="736" y="302" class="status-txt ph3" fill="#fbbf24">j = lps[3] = 2 (i stays 4)</text>
+  <text x="736" y="302" class="status-txt ph4a" fill="#4ade80">T[4..5] == P[2..3] ("ab")</text>
+  <text x="736" y="302" class="status-txt ph4b" fill="#f87171">T[6]='a' != P[4]='d' (fail)</text>
+  <text x="736" y="302" class="status-txt ph5" fill="#fbbf24">j = lps[3] = 2 (i stays 6)</text>
+  <text x="736" y="302" class="status-txt ph6a" fill="#4ade80">T[6..8] == P[2..4] ("abd")</text>
+  <text x="736" y="302" class="status-txt ph6b" fill="#4ade80">j == 5 == m: Match @ idx 4!</text>
+
+  <!-- Zone 4: Color Legend Bar -->
+  <rect x="18" y="334" width="864" height="26" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+  <rect x="34"  y="341" width="12" height="12" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+  <text x="52"  y="351" class="leg-txt">Idle / Unchecked</text>
+  <rect x="180" y="341" width="12" height="12" rx="3" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="198" y="351" class="leg-txt">Comparing (T[i], P[j])</text>
+  <rect x="360" y="341" width="12" height="12" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+  <text x="378" y="351" class="leg-txt">Matched</text>
+  <rect x="462" y="341" width="12" height="12" rx="3" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="480" y="351" class="leg-txt">Mismatch (T[i] != P[j])</text>
+  <rect x="652" y="341" width="12" height="12" rx="3" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="670" y="351" class="leg-txt">Reused Border "ab" (LPS[3]=2)</text>
+
+  <!-- Zone 5: Bottom Narration & Progress Bar -->
+  <rect x="18" y="368" width="864" height="60" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+
+  <g class="ph1">
+    <rect x="32" y="379" width="76" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="70" y="395" class="step-pill-txt" fill="#e0f2fe">Step 1/6</text>
+    <text x="122" y="395" class="narr-txt" fill="#7dd3fc">Align 0: Scan i = 0..3 matching P[0..3] = "abab" character by character.</text>
+  </g>
+  <g class="ph2">
+    <rect x="32" y="379" width="76" height="24" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="70" y="395" class="step-pill-txt" fill="#fee2e2">Step 2/6</text>
+    <text x="122" y="395" class="narr-txt" fill="#fca5a5">Mismatch at i = 4, j = 4 ('a' != 'd'). Look up longest border of "abab": LPS[3] = 2.</text>
+  </g>
+  <g class="ph3">
+    <rect x="32" y="379" width="76" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="70" y="395" class="step-pill-txt" fill="#fef3c7">Step 3/6</text>
+    <text x="122" y="395" class="narr-txt" fill="#fcd34d">Reuse matched prefix "ab" (j = 4 -&gt; 2) and slide Pattern to Align 2; i stays at 4!</text>
+  </g>
+  <g class="ph4">
+    <rect x="32" y="379" width="76" height="24" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+    <text x="70" y="395" class="step-pill-txt" fill="#fee2e2">Step 4/6</text>
+    <text x="122" y="395" class="narr-txt" fill="#fca5a5">Align 2: Resume at i = 4 (no backtrack!), match "ab", mismatch again at i = 6, j = 4.</text>
+  </g>
+  <g class="ph5">
+    <rect x="32" y="379" width="76" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="70" y="395" class="step-pill-txt" fill="#fef3c7">Step 5/6</text>
+    <text x="122" y="395" class="narr-txt" fill="#fcd34d">Reuse "ab" again via LPS[3] = 2 (j = 4 -&gt; 2) and slide to Align 4; i stays at 6!</text>
+  </g>
+  <g class="ph6">
+    <rect x="32" y="379" width="76" height="24" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="70" y="395" class="step-pill-txt" fill="#dcfce7">Step 6/6</text>
+    <text x="122" y="395" class="narr-txt" fill="#86efac">Align 4: Match T[6..8] = P[2..4] = "abd" -&gt; Full match found at starting index 4!</text>
+  </g>
+
+  <!-- Progress Bar Track + Phase Tick Marks -->
+  <rect x="32" y="413" width="836" height="5" rx="2.5" fill="#1e293b"/>
+  <line x1="34.5" y1="415.5" x2="865.5" y2="415.5" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-dasharray="831" stroke-dashoffset="831" class="prog-bar"/>
+  <line x1="186" y1="412" x2="186" y2="419" stroke="#0f172a" stroke-width="1.5"/>
+  <line x1="321" y1="412" x2="321" y2="419" stroke="#0f172a" stroke-width="1.5"/>
+  <line x1="473" y1="412" x2="473" y2="419" stroke="#0f172a" stroke-width="1.5"/>
+  <line x1="608" y1="412" x2="608" y2="419" stroke="#0f172a" stroke-width="1.5"/>
+  <line x1="735" y1="412" x2="735" y2="419" stroke="#0f172a" stroke-width="1.5"/>
+</svg>

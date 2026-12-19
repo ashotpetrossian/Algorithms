@@ -1,0 +1,444 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Binary exponentiation computing 3 to the 13th power modulo 100 using binary bits 1, 0, 1, 1 from LSB to MSB">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="progGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .hdr { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; fill: #cbd5e1; }
+    .legend-txt { font-size: 10.5px; fill: #cbd5e1; }
+    .bit-hdr { font-size: 10.5px; font-weight: 600; fill: #94a3b8; }
+    .bit-digit { font-size: 20px; font-weight: 700; }
+    .cur-pow { font-size: 11px; fill: #bae6fd; }
+    .cur-val { font-size: 12px; font-weight: 700; fill: #f8fafc; }
+    .pill-txt { font-size: 10.5px; font-weight: 700; }
+    .sq-lbl { font-size: 9.5px; font-weight: 700; fill: #c084fc; }
+    .state-lbl { font-size: 10px; font-weight: 600; fill: #94a3b8; }
+    .state-val { font-size: 12.5px; font-weight: 700; }
+    .inv-val { font-size: 11px; font-weight: 600; }
+    .nar-txt { font-size: 12.5px; font-weight: 600; }
+    .step-txt { font-size: 11px; font-weight: 700; }
+
+    @keyframes show1 { 0% { opacity: 1; } 15% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes show2 { 0% { opacity: 0; } 15% { opacity: 1; } 32% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes show3 { 0% { opacity: 0; } 32% { opacity: 1; } 49% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes show4 { 0% { opacity: 0; } 49% { opacity: 1; } 66% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes show5 { 0% { opacity: 0; } 66% { opacity: 1; } 83% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes show6 { 0% { opacity: 0; } 83% { opacity: 1; } 100% { opacity: 1; } }
+
+    .p1 { animation: show1 12s steps(1, end) infinite; }
+    .p2 { animation: show2 12s steps(1, end) infinite; }
+    .p3 { animation: show3 12s steps(1, end) infinite; }
+    .p4 { animation: show4 12s steps(1, end) infinite; }
+    .p5 { animation: show5 12s steps(1, end) infinite; }
+    .p6 { animation: show6 12s steps(1, end) infinite; }
+
+    @keyframes cursorMove {
+      0%, 12% { transform: translateX(0px); opacity: 0.55; }
+      15%, 30% { transform: translateX(0px); opacity: 1; }
+      32%, 47% { transform: translateX(142px); opacity: 1; }
+      49%, 64% { transform: translateX(284px); opacity: 1; }
+      66%, 81% { transform: translateX(426px); opacity: 1; }
+      83%, 96% { transform: translateX(426px); opacity: 0.35; }
+      98% { transform: translateX(426px); opacity: 0; }
+      99% { transform: translateX(0px); opacity: 0; }
+      100% { transform: translateX(0px); opacity: 0.55; }
+    }
+    .cursor-move { animation: cursorMove 12s linear infinite; }
+
+    @keyframes cursorTint {
+      0% { fill: #0c2942; stroke: #38bdf8; }
+      15% { fill: #0c2942; stroke: #38bdf8; }
+      32% { fill: #451a03; stroke: #f59e0b; }
+      49% { fill: #0c2942; stroke: #38bdf8; }
+      83% { fill: #052e16; stroke: #22c55e; }
+      100% { fill: #052e16; stroke: #22c55e; }
+    }
+    .cursor-box { animation: cursorTint 12s steps(1, end) infinite; }
+
+    @keyframes cursorPtr {
+      0% { fill: #38bdf8; }
+      32% { fill: #f59e0b; }
+      49% { fill: #38bdf8; }
+      83% { fill: #22c55e; }
+      100% { fill: #22c55e; }
+    }
+    .cursor-ptr { animation: cursorPtr 12s steps(1, end) infinite; }
+
+    @keyframes card0 {
+      0% { fill: #172033; stroke: #475569; }
+      15% { fill: #0c2d48; stroke: #38bdf8; }
+      32% { fill: #072b1c; stroke: #22c55e; }
+      100% { fill: #072b1c; stroke: #22c55e; }
+    }
+    @keyframes card1Group {
+      0% { opacity: 1; }
+      49% { opacity: 0.45; }
+      100% { opacity: 0.45; }
+    }
+    @keyframes card1 {
+      0% { fill: #172033; stroke: #475569; }
+      32% { fill: #2d1b06; stroke: #f59e0b; }
+      49% { fill: #131b2b; stroke: #64748b; }
+      100% { fill: #131b2b; stroke: #64748b; }
+    }
+    @keyframes card2 {
+      0% { fill: #172033; stroke: #475569; }
+      49% { fill: #0c2d48; stroke: #38bdf8; }
+      66% { fill: #072b1c; stroke: #22c55e; }
+      100% { fill: #072b1c; stroke: #22c55e; }
+    }
+    @keyframes card3 {
+      0% { fill: #172033; stroke: #475569; }
+      66% { fill: #0c2d48; stroke: #38bdf8; }
+      83% { fill: #072b1c; stroke: #22c55e; }
+      100% { fill: #072b1c; stroke: #22c55e; }
+    }
+    .c0-rect { animation: card0 12s steps(1, end) infinite; }
+    .c1-grp  { animation: card1Group 12s steps(1, end) infinite; }
+    .c1-rect { animation: card1 12s steps(1, end) infinite; }
+    .c2-rect { animation: card2 12s steps(1, end) infinite; }
+    .c3-rect { animation: card3 12s steps(1, end) infinite; }
+
+    @keyframes pillMul0 {
+      0% { fill: #1e293b; stroke: #475569; }
+      15% { fill: #14532d; stroke: #22c55e; }
+      100% { fill: #14532d; stroke: #22c55e; }
+    }
+    @keyframes pillSkip1 {
+      0% { fill: #1e293b; stroke: #475569; }
+      32% { fill: #451a03; stroke: #f59e0b; }
+      49% { fill: #1e293b; stroke: #64748b; }
+      100% { fill: #1e293b; stroke: #64748b; }
+    }
+    @keyframes pillMul2 {
+      0% { fill: #1e293b; stroke: #475569; }
+      49% { fill: #14532d; stroke: #22c55e; }
+      100% { fill: #14532d; stroke: #22c55e; }
+    }
+    @keyframes pillMul3 {
+      0% { fill: #1e293b; stroke: #475569; }
+      66% { fill: #14532d; stroke: #22c55e; }
+      100% { fill: #14532d; stroke: #22c55e; }
+    }
+    .p0-box { animation: pillMul0 12s steps(1, end) infinite; }
+    .p1-box { animation: pillSkip1 12s steps(1, end) infinite; }
+    .p2-box { animation: pillMul2 12s steps(1, end) infinite; }
+    .p3-box { animation: pillMul3 12s steps(1, end) infinite; }
+
+    @keyframes txtMul0 { 0% { fill: #94a3b8; } 15% { fill: #86efac; } 100% { fill: #86efac; } }
+    @keyframes txtSkip1 { 0% { fill: #94a3b8; } 32% { fill: #fcd34d; } 49% { fill: #94a3b8; } 100% { fill: #94a3b8; } }
+    @keyframes txtMul2 { 0% { fill: #94a3b8; } 49% { fill: #86efac; } 100% { fill: #86efac; } }
+    @keyframes txtMul3 { 0% { fill: #94a3b8; } 66% { fill: #86efac; } 100% { fill: #86efac; } }
+    .p0-txt { animation: txtMul0 12s steps(1, end) infinite; }
+    .p1-txt { animation: txtSkip1 12s steps(1, end) infinite; }
+    .p2-txt { animation: txtMul2 12s steps(1, end) infinite; }
+    .p3-txt { animation: txtMul3 12s steps(1, end) infinite; }
+
+    @keyframes arr0 { 0% { opacity: 0.35; } 15% { opacity: 1; } 100% { opacity: 0.85; } }
+    @keyframes arr1 { 0% { opacity: 0.35; } 32% { opacity: 1; } 100% { opacity: 0.85; } }
+    @keyframes arr2 { 0% { opacity: 0.35; } 49% { opacity: 1; } 100% { opacity: 0.85; } }
+    .a0 { animation: arr0 12s steps(1, end) infinite; }
+    .a1 { animation: arr1 12s steps(1, end) infinite; }
+    .a2 { animation: arr2 12s steps(1, end) infinite; }
+
+    @keyframes progressAnim {
+      0% { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+    .progress-fill {
+      transform-origin: 0 0;
+      animation: progressAnim 12s linear infinite;
+    }
+  </style>
+
+  <!-- Canvas & Frame -->
+  <rect x="0" y="0" width="900" height="440" rx="14" fill="url(#bgGrad)"/>
+  <rect x="2" y="2" width="896" height="436" rx="12" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Top Header Bar -->
+  <text x="24" y="36" class="title">Binary Exponentiation: <tspan fill="#38bdf8">3^13 mod 100</tspan></text>
+  <text x="24" y="56" class="sub">13 = (1101)_2  |  Scan bits LSB &#x2192; MSB [1, 0, 1, 1]  |  Multiply into res only on 1-bits</text>
+
+  <rect x="620" y="20" width="122" height="28" rx="14" fill="#0c2942" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="681" y="38" text-anchor="middle" class="mono step-txt" fill="#7dd3fc">Time: O(log e)</text>
+
+  <rect x="754" y="20" width="122" height="28" rx="14" fill="#052e16" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="815" y="38" text-anchor="middle" class="mono step-txt" fill="#86efac">Space: O(1)</text>
+
+  <line x1="20" y1="68" x2="880" y2="68" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Main Visual Stage (Left Column) -->
+  <rect x="20" y="78" width="580" height="276" rx="10" fill="#111a2e" stroke="#334155" stroke-width="1.2"/>
+  <text x="34" y="99" class="hdr">BIT SCAN &amp; SQUARING LANE</text>
+
+  <!-- Color Legend -->
+  <circle cx="272" cy="95" r="4" fill="#38bdf8"/>
+  <text x="281" y="99" class="legend-txt">Active</text>
+  <circle cx="332" cy="95" r="4" fill="#22c55e"/>
+  <text x="341" y="99" class="legend-txt">1-Bit Multiply</text>
+  <circle cx="432" cy="95" r="4" fill="#f59e0b"/>
+  <text x="441" y="99" class="legend-txt">0-Bit Skip</text>
+  <circle cx="512" cy="95" r="4" fill="#a855f7"/>
+  <text x="521" y="99" class="legend-txt">Squaring</text>
+
+  <line x1="34" y1="108" x2="586" y2="108" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Animated Bit Cursor (centered at col 0 cx = 97) -->
+  <g transform="translate(97, 113)">
+    <g class="cursor-move">
+      <rect x="-36" y="0" width="72" height="19" rx="9.5" class="cursor-box" stroke-width="1.4"/>
+      <text x="0" y="13" text-anchor="middle" class="mono step-txt" fill="#f8fafc">uexp &amp; 1</text>
+      <polygon points="-6,19 6,19 0,25" class="cursor-ptr"/>
+    </g>
+  </g>
+
+  <!-- Bit 0 Column (cx = 97) -->
+  <g>
+    <rect x="38" y="142" width="118" height="148" rx="9" class="c0-rect" stroke-width="1.8"/>
+    <text x="97" y="160" text-anchor="middle" class="mono bit-hdr">BIT 0 · 2^0</text>
+    <rect x="75" y="171" width="44" height="32" rx="6" fill="#0b1324" stroke="#334155" stroke-width="1.2"/>
+    <text x="97" y="194" text-anchor="middle" class="mono bit-digit" fill="#4ade80">1</text>
+    <text x="97" y="221" text-anchor="middle" class="mono cur-pow">cur = 3^1</text>
+    <text x="97" y="239" text-anchor="middle" class="mono cur-val">3</text>
+    <rect x="47" y="255" width="100" height="24" rx="6" class="p0-box" stroke-width="1.2"/>
+    <text x="97" y="271" text-anchor="middle" class="mono pill-txt p0-txt">res *= 3</text>
+  </g>
+
+  <!-- Squaring Arrow 0 -> 1 -->
+  <g class="a0">
+    <text x="168" y="226" text-anchor="middle" class="mono sq-lbl">^2</text>
+    <line x1="159" y1="235" x2="172" y2="235" stroke="#a855f7" stroke-width="2"/>
+    <polygon points="171,231 178,235 171,239" fill="#a855f7"/>
+  </g>
+
+  <!-- Bit 1 Column (cx = 239) -->
+  <g class="c1-grp">
+    <rect x="180" y="142" width="118" height="148" rx="9" class="c1-rect" stroke-width="1.8"/>
+    <text x="239" y="160" text-anchor="middle" class="mono bit-hdr">BIT 1 · 2^1</text>
+    <rect x="217" y="171" width="44" height="32" rx="6" fill="#0b1324" stroke="#334155" stroke-width="1.2"/>
+    <text x="239" y="194" text-anchor="middle" class="mono bit-digit" fill="#fbbf24">0</text>
+    <text x="239" y="221" text-anchor="middle" class="mono cur-pow">cur = 3^2</text>
+    <text x="239" y="239" text-anchor="middle" class="mono cur-val">9</text>
+    <rect x="189" y="255" width="100" height="24" rx="6" class="p1-box" stroke-width="1.2"/>
+    <text x="239" y="271" text-anchor="middle" class="mono pill-txt p1-txt">SKIP (bit 0)</text>
+  </g>
+
+  <!-- Squaring Arrow 1 -> 2 -->
+  <g class="a1">
+    <text x="310" y="226" text-anchor="middle" class="mono sq-lbl">^2</text>
+    <line x1="301" y1="235" x2="314" y2="235" stroke="#a855f7" stroke-width="2"/>
+    <polygon points="313,231 320,235 313,239" fill="#a855f7"/>
+  </g>
+
+  <!-- Bit 2 Column (cx = 381) -->
+  <g>
+    <rect x="322" y="142" width="118" height="148" rx="9" class="c2-rect" stroke-width="1.8"/>
+    <text x="381" y="160" text-anchor="middle" class="mono bit-hdr">BIT 2 · 2^2</text>
+    <rect x="359" y="171" width="44" height="32" rx="6" fill="#0b1324" stroke="#334155" stroke-width="1.2"/>
+    <text x="381" y="194" text-anchor="middle" class="mono bit-digit" fill="#4ade80">1</text>
+    <text x="381" y="221" text-anchor="middle" class="mono cur-pow">cur = 3^4</text>
+    <text x="381" y="239" text-anchor="middle" class="mono cur-val">81</text>
+    <rect x="331" y="255" width="100" height="24" rx="6" class="p2-box" stroke-width="1.2"/>
+    <text x="381" y="271" text-anchor="middle" class="mono pill-txt p2-txt">res *= 81</text>
+  </g>
+
+  <!-- Squaring Arrow 2 -> 3 -->
+  <g class="a2">
+    <text x="452" y="226" text-anchor="middle" class="mono sq-lbl">^2</text>
+    <line x1="443" y1="235" x2="456" y2="235" stroke="#a855f7" stroke-width="2"/>
+    <polygon points="455,231 462,235 455,239" fill="#a855f7"/>
+  </g>
+
+  <!-- Bit 3 Column (cx = 523) -->
+  <g>
+    <rect x="464" y="142" width="118" height="148" rx="9" class="c3-rect" stroke-width="1.8"/>
+    <text x="523" y="160" text-anchor="middle" class="mono bit-hdr">BIT 3 · 2^3</text>
+    <rect x="501" y="171" width="44" height="32" rx="6" fill="#0b1324" stroke="#334155" stroke-width="1.2"/>
+    <text x="523" y="194" text-anchor="middle" class="mono bit-digit" fill="#4ade80">1</text>
+    <text x="523" y="221" text-anchor="middle" class="mono cur-pow">cur = 3^8</text>
+    <text x="523" y="239" text-anchor="middle" class="mono cur-val">6561 &#x2261; 61</text>
+    <rect x="473" y="255" width="100" height="24" rx="6" class="p3-box" stroke-width="1.2"/>
+    <text x="523" y="271" text-anchor="middle" class="mono pill-txt p3-txt">res *= 61</text>
+  </g>
+
+  <!-- Accumulator Product Lane -->
+  <rect x="38" y="302" width="544" height="40" rx="8" fill="#0b1324" stroke="#334155" stroke-width="1.2"/>
+  <text x="52" y="326" class="mono state-lbl" fill="#94a3b8">res =</text>
+  <text x="98" y="326" class="mono state-val p1" fill="#cbd5e1">1 (multiplicative identity)</text>
+  <text x="98" y="326" class="mono state-val p2" fill="#4ade80">1 &#x00D7; 3 &#x2261; 3 (mod 100)</text>
+  <text x="98" y="326" class="mono state-val p3" fill="#fbbf24">3 (skipped 3^2 = 9 because bit 1 is 0)</text>
+  <text x="98" y="326" class="mono state-val p4" fill="#4ade80">3 &#x00D7; 81 = 243 &#x2261; 43 (mod 100)</text>
+  <text x="98" y="326" class="mono state-val p5" fill="#4ade80">43 &#x00D7; 61 = 2623 &#x2261; 23 (mod 100)</text>
+  <text x="98" y="326" class="mono state-val p6" fill="#22c55e">3^1 &#x00B7; 3^4 &#x00B7; 3^8 &#x2261; 3 &#x00B7; 81 &#x00B7; 61 &#x2261; 23 (3^13 = 1,594,323)</text>
+
+  <!-- Live Auxiliary State Panel (Right Column) -->
+  <rect x="616" y="78" width="264" height="276" rx="10" fill="#111a2e" stroke="#334155" stroke-width="1.2"/>
+  <text x="632" y="99" class="hdr">LIVE STATE &amp; INVARIANT</text>
+  <line x1="630" y1="108" x2="866" y2="108" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- State Row 1: uexp -->
+  <rect x="630" y="118" width="236" height="46" rx="7" fill="#0b1324" stroke="#334155" stroke-width="1"/>
+  <text x="642" y="135" class="mono state-lbl">uexp (shift right &gt;&gt;= 1)</text>
+  <g class="p1">
+    <text x="642" y="155" class="mono state-val" fill="#38bdf8">13 (1101_2)</text>
+    <text x="854" y="155" text-anchor="end" class="mono inv-val" fill="#94a3b8">init</text>
+  </g>
+  <g class="p2">
+    <text x="642" y="155" class="mono state-val" fill="#4ade80">13 (1101_2)</text>
+    <text x="854" y="155" text-anchor="end" class="mono inv-val" fill="#86efac">LSB = 1</text>
+  </g>
+  <g class="p3">
+    <text x="642" y="155" class="mono state-val" fill="#fbbf24">6 (110_2)</text>
+    <text x="854" y="155" text-anchor="end" class="mono inv-val" fill="#fcd34d">LSB = 0</text>
+  </g>
+  <g class="p4">
+    <text x="642" y="155" class="mono state-val" fill="#4ade80">3 (11_2)</text>
+    <text x="854" y="155" text-anchor="end" class="mono inv-val" fill="#86efac">LSB = 1</text>
+  </g>
+  <g class="p5">
+    <text x="642" y="155" class="mono state-val" fill="#4ade80">1 (1_2)</text>
+    <text x="854" y="155" text-anchor="end" class="mono inv-val" fill="#86efac">LSB = 1</text>
+  </g>
+  <g class="p6">
+    <text x="642" y="155" class="mono state-val" fill="#22c55e">0 (0_2)</text>
+    <text x="854" y="155" text-anchor="end" class="mono inv-val" fill="#86efac">DONE</text>
+  </g>
+
+  <!-- State Row 2: cur -->
+  <rect x="630" y="174" width="236" height="46" rx="7" fill="#0b1324" stroke="#334155" stroke-width="1"/>
+  <text x="642" y="191" class="mono state-lbl">cur (cur = cur^2 mod 100)</text>
+  <g class="p1">
+    <text x="642" y="211" class="mono state-val" fill="#bae6fd">3</text>
+    <text x="854" y="211" text-anchor="end" class="mono inv-val" fill="#94a3b8">3^1 mod 100</text>
+  </g>
+  <g class="p2">
+    <text x="642" y="211" class="mono state-val" fill="#c084fc">3 &#x2192; 9</text>
+    <text x="854" y="211" text-anchor="end" class="mono inv-val" fill="#d8b4fe">3^2 mod 100</text>
+  </g>
+  <g class="p3">
+    <text x="642" y="211" class="mono state-val" fill="#c084fc">9 &#x2192; 81</text>
+    <text x="854" y="211" text-anchor="end" class="mono inv-val" fill="#d8b4fe">3^4 mod 100</text>
+  </g>
+  <g class="p4">
+    <text x="642" y="211" class="mono state-val" fill="#c084fc">81 &#x2192; 61</text>
+    <text x="854" y="211" text-anchor="end" class="mono inv-val" fill="#d8b4fe">3^8 mod 100</text>
+  </g>
+  <g class="p5">
+    <text x="642" y="211" class="mono state-val" fill="#c084fc">61</text>
+    <text x="854" y="211" text-anchor="end" class="mono inv-val" fill="#94a3b8">last term</text>
+  </g>
+  <g class="p6">
+    <text x="642" y="211" class="mono state-val" fill="#94a3b8">61</text>
+    <text x="854" y="211" text-anchor="end" class="mono inv-val" fill="#94a3b8">finished</text>
+  </g>
+
+  <!-- State Row 3: res -->
+  <rect x="630" y="230" width="236" height="46" rx="7" fill="#0b1324" stroke="#334155" stroke-width="1"/>
+  <text x="642" y="247" class="mono state-lbl">res (accumulator mod 100)</text>
+  <g class="p1">
+    <text x="642" y="267" class="mono state-val" fill="#cbd5e1">1</text>
+    <text x="854" y="267" text-anchor="end" class="mono inv-val" fill="#94a3b8">init</text>
+  </g>
+  <g class="p2">
+    <text x="642" y="267" class="mono state-val" fill="#4ade80">3</text>
+    <text x="854" y="267" text-anchor="end" class="mono inv-val" fill="#86efac">1 &#x00B7; 3 mod 100</text>
+  </g>
+  <g class="p3">
+    <text x="642" y="267" class="mono state-val" fill="#fbbf24">3</text>
+    <text x="854" y="267" text-anchor="end" class="mono inv-val" fill="#fcd34d">unchanged</text>
+  </g>
+  <g class="p4">
+    <text x="642" y="267" class="mono state-val" fill="#4ade80">43</text>
+    <text x="854" y="267" text-anchor="end" class="mono inv-val" fill="#86efac">243 mod 100</text>
+  </g>
+  <g class="p5">
+    <text x="642" y="267" class="mono state-val" fill="#4ade80">23</text>
+    <text x="854" y="267" text-anchor="end" class="mono inv-val" fill="#86efac">2623 mod 100</text>
+  </g>
+  <g class="p6">
+    <text x="642" y="267" class="mono state-val" fill="#22c55e">23</text>
+    <text x="854" y="267" text-anchor="end" class="mono inv-val" fill="#86efac">3^13 mod 100</text>
+  </g>
+
+  <!-- State Row 4: Invariant & Mult Counter -->
+  <rect x="630" y="286" width="236" height="56" rx="7" fill="#0b1324" stroke="#334155" stroke-width="1"/>
+  <text x="642" y="303" class="mono state-lbl">INVARIANT: res &#x00B7; cur^uexp &#x2261; 3^13</text>
+
+  <g class="p1">
+    <text x="642" y="320" class="mono inv-val" fill="#38bdf8">1 &#x00B7; 3^13 &#x2261; 23 (mod 100)</text>
+    <text x="642" y="335" class="mono inv-val" fill="#94a3b8">Mults: 0 (vs 13 naive)</text>
+  </g>
+  <g class="p2">
+    <text x="642" y="320" class="mono inv-val" fill="#4ade80">3 &#x00B7; 9^6 &#x2261; 23 (mod 100)</text>
+    <text x="642" y="335" class="mono inv-val" fill="#cbd5e1">Mults: 2 (1 res, 1 sq)</text>
+  </g>
+  <g class="p3">
+    <text x="642" y="320" class="mono inv-val" fill="#fbbf24">3 &#x00B7; 81^3 &#x2261; 23 (mod 100)</text>
+    <text x="642" y="335" class="mono inv-val" fill="#cbd5e1">Mults: 3 (1 res, 2 sq)</text>
+  </g>
+  <g class="p4">
+    <text x="642" y="320" class="mono inv-val" fill="#4ade80">43 &#x00B7; 61^1 &#x2261; 23 (mod 100)</text>
+    <text x="642" y="335" class="mono inv-val" fill="#cbd5e1">Mults: 5 (2 res, 3 sq)</text>
+  </g>
+  <g class="p5">
+    <text x="642" y="320" class="mono inv-val" fill="#4ade80">23 &#x00B7; 61^0 &#x2261; 23 (mod 100)</text>
+    <text x="642" y="335" class="mono inv-val" fill="#cbd5e1">Mults: 6 (3 res, 3 sq)</text>
+  </g>
+  <g class="p6">
+    <text x="642" y="320" class="mono inv-val" fill="#22c55e">23 &#x00B7; 1 = 23 (mod 100)</text>
+    <text x="642" y="335" class="mono inv-val" fill="#86efac">6 mults vs 13 naive (O(log e))</text>
+  </g>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="20" y="366" width="860" height="60" rx="10" fill="#111a2e" stroke="#334155" stroke-width="1.2"/>
+
+  <!-- Step Pills + Synchronized Captions -->
+  <g class="p1">
+    <rect x="34" y="378" width="94" height="24" rx="12" fill="#0c2942" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="81" y="394" text-anchor="middle" class="mono step-txt" fill="#7dd3fc">Step 1 / 6</text>
+    <text x="142" y="394" class="nar-txt" fill="#e2e8f0">Initialize: res = 1, cur = 3 (mod 100), uexp = 13 = (1101)_2. Ready to scan LSB first.</text>
+  </g>
+  <g class="p2">
+    <rect x="34" y="378" width="94" height="24" rx="12" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="81" y="394" text-anchor="middle" class="mono step-txt" fill="#86efac">Step 2 / 6</text>
+    <text x="142" y="394" class="nar-txt" fill="#86efac">Bit 0 is 1 (odd): multiply res = 1 * 3 = 3, square cur = 3^2 = 9, shift uexp = 6.</text>
+  </g>
+  <g class="p3">
+    <rect x="34" y="378" width="94" height="24" rx="12" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="81" y="394" text-anchor="middle" class="mono step-txt" fill="#fcd34d">Step 3 / 6</text>
+    <text x="142" y="394" class="nar-txt" fill="#fcd34d">Bit 1 is 0 (even): SKIP res multiply (stays 3), square cur = 9^2 = 81, shift uexp = 3.</text>
+  </g>
+  <g class="p4">
+    <rect x="34" y="378" width="94" height="24" rx="12" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="81" y="394" text-anchor="middle" class="mono step-txt" fill="#86efac">Step 4 / 6</text>
+    <text x="142" y="394" class="nar-txt" fill="#86efac">Bit 2 is 1 (odd): multiply res = 3 * 81 = 43 (mod 100), square cur = 61, shift uexp = 1.</text>
+  </g>
+  <g class="p5">
+    <rect x="34" y="378" width="94" height="24" rx="12" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="81" y="394" text-anchor="middle" class="mono step-txt" fill="#86efac">Step 5 / 6</text>
+    <text x="142" y="394" class="nar-txt" fill="#86efac">Bit 3 is 1 (odd): multiply res = 43 * 61 = 23 (mod 100), uexp == 1 skips squaring &#x2192; 0.</text>
+  </g>
+  <g class="p6">
+    <rect x="34" y="378" width="94" height="24" rx="12" fill="#16a34a" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="81" y="394" text-anchor="middle" class="mono step-txt" fill="#052e16">Step 6 / 6</text>
+    <text x="142" y="394" class="nar-txt" fill="#4ade80">Done! 3^13 mod 100 = 23 (exact 3^13 = 1,594,323) in 4 bit steps &amp; 6 total mults.</text>
+  </g>
+
+  <!-- Progress Bar -->
+  <rect x="34" y="413" width="832" height="5" rx="2.5" fill="#1e293b"/>
+  <g transform="translate(34, 413)">
+    <rect x="0" y="0" width="832" height="5" rx="2.5" fill="url(#progGrad)" class="progress-fill"/>
+  </g>
+</svg>

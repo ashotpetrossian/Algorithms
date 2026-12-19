@@ -1,0 +1,442 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Animated Euclidean algorithm geometric rectangle tiling and Bezout back-substitution for gcd(48, 18) = 6">
+  <style>
+    text {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .mono {
+      font-family: Consolas, "Cascadia Code", monospace;
+    }
+    .title { font-size: 16px; font-weight: 700; fill: #f8fafc; }
+    .subtitle { font-size: 11.5px; fill: #94a3b8; }
+    .panel-hdr { font-size: 10.5px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .dim-lbl { font-size: 11px; font-weight: 600; }
+    .sq-lbl { font-size: 13px; font-weight: 700; }
+    .sq-sub { font-size: 10.5px; font-weight: 600; }
+    .trace-txt { font-size: 11.5px; fill: #e2e8f0; }
+    .trace-idx { font-size: 11px; fill: #64748b; }
+    .pill-txt { font-size: 10.5px; font-weight: 700; }
+    .bez-txt { font-size: 11px; }
+    .legend-txt { font-size: 11.5px; fill: #cbd5e1; }
+    .step-txt { font-size: 11px; font-weight: 700; fill: #38bdf8; }
+    .cap-txt { font-size: 12.5px; fill: #e2e8f0; }
+
+    /* Mutually exclusive step visibility windows over 12s cycle (zero overlap) */
+    @keyframes vis1 { 0% { opacity: 0; } 1%, 15.5% { opacity: 1; } 16.5%, 100% { opacity: 0; } }
+    @keyframes vis2 { 0%, 16.6% { opacity: 0; } 17.6%, 32% { opacity: 1; } 33%, 100% { opacity: 0; } }
+    @keyframes vis3 { 0%, 33.2% { opacity: 0; } 34.2%, 48.5% { opacity: 1; } 49.5%, 100% { opacity: 0; } }
+    @keyframes vis4 { 0%, 49.8% { opacity: 0; } 50.8%, 65% { opacity: 1; } 66%, 100% { opacity: 0; } }
+    @keyframes vis5 { 0%, 66.4% { opacity: 0; } 67.4%, 81.5% { opacity: 1; } 82.5%, 100% { opacity: 0; } }
+    @keyframes vis6 { 0%, 83% { opacity: 0; } 84%, 98% { opacity: 1; } 99%, 100% { opacity: 0; } }
+
+    .p1 { animation: vis1 12s linear infinite; }
+    .p2 { animation: vis2 12s linear infinite; }
+    .p3 { animation: vis3 12s linear infinite; }
+    .p4 { animation: vis4 12s linear infinite; }
+    .p5 { animation: vis5 12s linear infinite; }
+    .p6 { animation: vis6 12s linear infinite; }
+
+    /* Persistent stage layers across sequential phases */
+    @keyframes vis56 {
+      0%, 66.4% { opacity: 0; }
+      67.6%, 98% { opacity: 1; }
+      99.2%, 100% { opacity: 0; }
+    }
+    .p56 { animation: vis56 12s linear infinite; }
+
+    @keyframes vis456 {
+      0%, 49.8% { opacity: 0; }
+      51%, 98% { opacity: 1; }
+      99.2%, 100% { opacity: 0; }
+    }
+    .p456 { animation: vis456 12s linear infinite; }
+
+    @keyframes vis234 {
+      0%, 16.6% { opacity: 0; }
+      17.8%, 65.5% { opacity: 1; }
+      66.5%, 100% { opacity: 0; }
+    }
+    .p234 { animation: vis234 12s linear infinite; }
+
+    @keyframes vis34 {
+      0%, 33.2% { opacity: 0; }
+      34.4%, 65.5% { opacity: 1; }
+      66.5%, 100% { opacity: 0; }
+    }
+    .p34 { animation: vis34 12s linear infinite; }
+
+    /* Base 48x18 rectangle highlight */
+    @keyframes baseRectAnim {
+      0%, 15.8% { fill: rgba(56, 189, 248, 0.16); stroke: #38bdf8; stroke-width: 2.2; }
+      17%, 65.5% { fill: #172033; stroke: #334155; stroke-width: 1.5; }
+      67.4%, 98.5% { fill: rgba(34, 197, 94, 0.14); stroke: #22c55e; stroke-width: 2.2; }
+      99.5%, 100% { fill: rgba(56, 189, 248, 0.16); stroke: #38bdf8; stroke-width: 2.2; }
+    }
+    .base-rect { animation: baseRectAnim 12s linear infinite; }
+
+    /* Two 18x18 squares (carved in step 2, settled in steps 3-4, hidden under uniform grid in 5-6) */
+    @keyframes sq18Anim {
+      0%, 16.6% { opacity: 0; }
+      17.6%, 32% { opacity: 1; fill: rgba(245, 158, 11, 0.24); stroke: #f59e0b; }
+      34%, 65% { opacity: 0.55; fill: rgba(245, 158, 11, 0.08); stroke: #d97706; }
+      66.4%, 100% { opacity: 0; }
+    }
+    .sq18 { animation: sq18Anim 12s linear infinite; }
+
+    /* One 12x12 square (carved in step 3, settled in step 4) */
+    @keyframes sq12Anim {
+      0%, 33.2% { opacity: 0; }
+      34.2%, 48.5% { opacity: 1; fill: rgba(245, 158, 11, 0.24); stroke: #f59e0b; }
+      50.5%, 65% { opacity: 0.55; fill: rgba(245, 158, 11, 0.08); stroke: #d97706; }
+      66.4%, 100% { opacity: 0; }
+    }
+    .sq12 { animation: sq12Anim 12s linear infinite; }
+
+    /* Two 6x6 final squares (carved in step 4, settled into grid in 5-6) */
+    @keyframes sq6Anim {
+      0%, 49.8% { opacity: 0; }
+      50.8%, 65% { opacity: 1; }
+      66.4%, 100% { opacity: 0; }
+    }
+    .sq6 { animation: sq6Anim 12s linear infinite; }
+
+    /* Moving pointer triangle under geometric rectangle */
+    @keyframes stagePtrAnim {
+      0%, 15.5% { opacity: 1; transform: translate(260px, 285px); }
+      18%, 65% { opacity: 1; transform: translate(422px, 285px); }
+      66.5%, 99% { opacity: 0; transform: translate(422px, 285px); }
+      100% { opacity: 0; transform: translate(260px, 285px); }
+    }
+    .stage-ptr { animation: stagePtrAnim 12s ease-in-out infinite; }
+
+    /* Moving cursor bar across the 3 division trace rows */
+    @keyframes traceCursorAnim {
+      0%, 15.5% { opacity: 0.35; transform: translateY(0px); stroke: #38bdf8; fill: rgba(56, 189, 248, 0.08); }
+      17.5%, 32% { opacity: 1; transform: translateY(0px); stroke: #38bdf8; fill: rgba(56, 189, 248, 0.14); }
+      34%, 48.5% { opacity: 1; transform: translateY(30px); stroke: #38bdf8; fill: rgba(56, 189, 248, 0.14); }
+      50.5%, 65.5% { opacity: 1; transform: translateY(60px); stroke: #22c55e; fill: rgba(34, 197, 94, 0.15); }
+      67%, 99% { opacity: 0; transform: translateY(60px); stroke: #22c55e; fill: rgba(34, 197, 94, 0.15); }
+      100% { opacity: 0.35; transform: translateY(0px); stroke: #38bdf8; fill: rgba(56, 189, 248, 0.08); }
+    }
+    .trace-cursor { animation: traceCursorAnim 12s ease-in-out infinite; }
+
+    /* Trace row dimming / highlighting */
+    @keyframes row1Pill {
+      0%, 16.6% { fill: #1e293b; stroke: #334155; }
+      17.6%, 32% { fill: rgba(168, 85, 247, 0.22); stroke: #a855f7; }
+      33.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    .r1-pill { animation: row1Pill 12s linear infinite; }
+
+    @keyframes row2Pill {
+      0%, 33.2% { fill: #1e293b; stroke: #334155; }
+      34.2%, 48.5% { fill: rgba(168, 85, 247, 0.22); stroke: #a855f7; }
+      50%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    .r2-pill { animation: row2Pill 12s linear infinite; }
+
+    @keyframes row3Pill {
+      0%, 49.8% { fill: #1e293b; stroke: #334155; }
+      50.8%, 98% { fill: rgba(34, 197, 94, 0.22); stroke: #22c55e; }
+      99.2%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    .r3-pill { animation: row3Pill 12s linear infinite; }
+
+    /* Bezout lines progressive illumination */
+    @keyframes bezLine12 {
+      0%, 66.4% { opacity: 0.28; }
+      67.6%, 98% { opacity: 1; }
+      99.2%, 100% { opacity: 0.28; }
+    }
+    .bez-12 { animation: bezLine12 12s linear infinite; }
+
+    @keyframes bezLine3 {
+      0%, 83% { opacity: 0.24; }
+      84.2%, 98% { opacity: 1; }
+      99.2%, 100% { opacity: 0.24; }
+    }
+    .bez-3 { animation: bezLine3 12s linear infinite; }
+
+    @keyframes bezBoxAnim {
+      0%, 83% { fill: #162032; stroke: #334155; }
+      84.2%, 98% { fill: rgba(34, 197, 94, 0.16); stroke: #22c55e; }
+      99.2%, 100% { fill: #162032; stroke: #334155; }
+    }
+    .bez-box { animation: bezBoxAnim 12s linear infinite; }
+
+    @keyframes gChipAnim {
+      0%, 49.8% { fill: #162032; stroke: #334155; }
+      51%, 98% { fill: rgba(34, 197, 94, 0.16); stroke: #22c55e; }
+      99.2%, 100% { fill: #162032; stroke: #334155; }
+    }
+    .g-chip { animation: gChipAnim 12s linear infinite; }
+
+    @keyframes xyChipAnim {
+      0%, 83% { fill: #162032; stroke: #334155; }
+      84.2%, 98% { fill: rgba(34, 197, 94, 0.18); stroke: #22c55e; }
+      99.2%, 100% { fill: #162032; stroke: #334155; }
+    }
+    .xy-chip { animation: xyChipAnim 12s linear infinite; }
+
+    /* Header gcd result badge glow */
+    @keyframes hdrBadgeAnim {
+      0%, 49.8% { fill: #1e293b; stroke: #38bdf8; }
+      51%, 98% { fill: rgba(34, 197, 94, 0.18); stroke: #22c55e; }
+      99.2%, 100% { fill: #1e293b; stroke: #38bdf8; }
+    }
+    .hdr-badge { animation: hdrBadgeAnim 12s linear infinite; }
+
+    /* Bottom loop progress bar */
+    @keyframes progScale {
+      0% { transform: scaleX(0.02); }
+      98.5% { transform: scaleX(1); }
+      99.5%, 100% { transform: scaleX(0.02); }
+    }
+    .prog-fill {
+      transform-origin: 0 0;
+      animation: progScale 12s linear infinite;
+    }
+  </style>
+
+  <!-- Canvas & Outer Frame -->
+  <rect x="0" y="0" width="900" height="440" fill="#0b1120"/>
+  <rect x="8" y="8" width="884" height="424" rx="14" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Top Header Bar -->
+  <text x="24" y="34" class="title">Euclidean Algorithm &amp; Extended GCD</text>
+  <text x="24" y="52" class="subtitle">Geometric rectangle tiling of 48 &#215; 18 synced with division steps &amp; Bezout back-substitution</text>
+
+  <rect x="580" y="21" width="124" height="28" rx="7" class="hdr-badge" stroke-width="1.4"/>
+  <text x="642" y="39" text-anchor="middle" class="mono pill-txt" fill="#f8fafc">gcd(48, 18) = 6</text>
+
+  <rect x="714" y="21" width="164" height="28" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+  <text x="796" y="39" text-anchor="middle" class="mono pill-txt" fill="#cbd5e1">O(log min(a,b)) &#183; O(1)</text>
+
+  <line x1="22" y1="64" x2="878" y2="64" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- LEFT PANEL: Geometric Rectangle Tiling Stage -->
+  <rect x="20" y="74" width="488" height="246" rx="10" fill="#111827" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="34" y="94" class="panel-hdr">GEOMETRIC TILING (1 UNIT = 9 PX)</text>
+
+  <!-- Dynamic Sub-Problem Status Pill -->
+  <rect x="312" y="80" width="182" height="22" rx="11" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+  <text x="403" y="95" text-anchor="middle" class="mono pill-txt p1" fill="#38bdf8">Pair: (48, 18)</text>
+  <text x="403" y="95" text-anchor="middle" class="mono pill-txt p2" fill="#f59e0b">q=2, rem=12 &#8594; (18, 12)</text>
+  <text x="403" y="95" text-anchor="middle" class="mono pill-txt p3" fill="#f59e0b">q=1, rem=6  &#8594; (12, 6)</text>
+  <text x="403" y="95" text-anchor="middle" class="mono pill-txt p4" fill="#22c55e">q=2, rem=0  &#8594; gcd = 6</text>
+  <text x="403" y="95" text-anchor="middle" class="mono pill-txt p5" fill="#22c55e">24 tiles (6&#215;6) &#183; Back-sub</text>
+  <text x="403" y="95" text-anchor="middle" class="mono pill-txt p6" fill="#4ade80">48&#183;(-1) + 18&#183;3 = 6</text>
+
+  <!-- Outer Dimension Brackets: Width 48, Height 18 -->
+  <g stroke="#475569" stroke-width="1.2">
+    <line x1="44" y1="108" x2="44" y2="116"/>
+    <line x1="476" y1="108" x2="476" y2="116"/>
+    <line x1="44" y1="112" x2="245" y2="112"/>
+    <line x1="275" y1="112" x2="476" y2="112"/>
+
+    <line x1="29" y1="122" x2="37" y2="122"/>
+    <line x1="29" y1="284" x2="37" y2="284"/>
+    <line x1="33" y1="122" x2="33" y2="192"/>
+    <line x1="33" y1="214" x2="33" y2="284"/>
+  </g>
+  <text x="260" y="116" text-anchor="middle" class="mono dim-lbl" fill="#94a3b8">48</text>
+  <text x="33" y="207" text-anchor="middle" class="mono dim-lbl" fill="#94a3b8">18</text>
+
+  <!-- Base 48x18 Rectangle (432 x 162 at x=44, y=122) -->
+  <rect x="44" y="122" width="432" height="162" rx="3" class="base-rect"/>
+  <g class="p1">
+    <text x="260" y="198" text-anchor="middle" class="mono sq-lbl" fill="#7dd3fc">48 &#215; 18 Rectangle</text>
+    <text x="260" y="218" text-anchor="middle" class="sq-sub" fill="#94a3b8">Carve largest b &#215; b squares (b = 18)</text>
+  </g>
+
+  <!-- Step 1 Carved Squares: Two 18x18 (162 x 162 each) -->
+  <rect x="44" y="122" width="162" height="162" stroke-width="1.8" class="sq18"/>
+  <rect x="206" y="122" width="162" height="162" stroke-width="1.8" class="sq18"/>
+  <g class="p2">
+    <text x="125" y="199" text-anchor="middle" class="mono sq-lbl" fill="#fbbf24">18 &#215; 18</text>
+    <text x="125" y="217" text-anchor="middle" class="mono sq-sub" fill="#fde68a">square #1</text>
+    <text x="287" y="199" text-anchor="middle" class="mono sq-lbl" fill="#fbbf24">18 &#215; 18</text>
+    <text x="287" y="217" text-anchor="middle" class="mono sq-sub" fill="#fde68a">square #2</text>
+  </g>
+  <g class="p34">
+    <text x="125" y="206" text-anchor="middle" class="mono sq-sub" fill="#b45309">18 &#215; 18</text>
+    <text x="287" y="206" text-anchor="middle" class="mono sq-sub" fill="#b45309">18 &#215; 18</text>
+  </g>
+
+  <!-- Step 1 Remainder: 12x18 (108 x 162 at x=368, y=122) -->
+  <g class="p2">
+    <rect x="368" y="122" width="108" height="162" fill="rgba(168, 85, 247, 0.22)" stroke="#a855f7" stroke-width="2"/>
+    <text x="422" y="199" text-anchor="middle" class="mono sq-lbl" fill="#e9d5ff">12 &#215; 18</text>
+    <text x="422" y="217" text-anchor="middle" class="mono sq-sub" fill="#c084fc">rem = 12</text>
+  </g>
+
+  <!-- Step 2 Carved Square: One 12x12 (108 x 108 at x=368, y=122) -->
+  <rect x="368" y="122" width="108" height="108" stroke-width="1.8" class="sq12"/>
+  <g class="p3">
+    <text x="422" y="172" text-anchor="middle" class="mono sq-lbl" fill="#fbbf24">12 &#215; 12</text>
+    <text x="422" y="190" text-anchor="middle" class="mono sq-sub" fill="#fde68a">square #3</text>
+  </g>
+  <g class="p4">
+    <text x="422" y="180" text-anchor="middle" class="mono sq-sub" fill="#b45309">12 &#215; 12</text>
+  </g>
+
+  <!-- Step 2 Remainder: 12x6 (108 x 54 at x=368, y=230) -->
+  <g class="p3">
+    <rect x="368" y="230" width="108" height="54" fill="rgba(168, 85, 247, 0.24)" stroke="#a855f7" stroke-width="2"/>
+    <text x="422" y="254" text-anchor="middle" class="mono sq-sub" fill="#e9d5ff">12 &#215; 6</text>
+    <text x="422" y="270" text-anchor="middle" class="mono sq-sub" fill="#c084fc">rem = 6</text>
+  </g>
+
+  <!-- Step 3 Carved Squares: Two 6x6 (54 x 54 at x=368, y=230 and x=422, y=230) -->
+  <g class="sq6">
+    <rect x="368" y="230" width="54" height="54" fill="rgba(34, 197, 94, 0.28)" stroke="#22c55e" stroke-width="2"/>
+    <rect x="422" y="230" width="54" height="54" fill="rgba(34, 197, 94, 0.28)" stroke="#22c55e" stroke-width="2"/>
+    <text x="395" y="261" text-anchor="middle" class="mono sq-sub" fill="#86efac">6&#215;6</text>
+    <text x="449" y="261" text-anchor="middle" class="mono sq-sub" fill="#86efac">6&#215;6</text>
+  </g>
+
+  <!-- Step 5-6 Uniform 6x6 Tiling Grid (8 cols x 3 rows = 24 tiles) -->
+  <g class="p56">
+    <g stroke="#22c55e" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.78">
+      <line x1="98"  y1="122" x2="98"  y2="284"/>
+      <line x1="152" y1="122" x2="152" y2="284"/>
+      <line x1="206" y1="122" x2="206" y2="284"/>
+      <line x1="260" y1="122" x2="260" y2="284"/>
+      <line x1="314" y1="122" x2="314" y2="284"/>
+      <line x1="368" y1="122" x2="368" y2="284"/>
+      <line x1="422" y1="122" x2="422" y2="284"/>
+      <line x1="44"  y1="176" x2="476" y2="176"/>
+      <line x1="44"  y1="230" x2="476" y2="230"/>
+    </g>
+    <rect x="122" y="184" width="276" height="38" rx="8" fill="#0f172a" fill-opacity="0.93" stroke="#22c55e" stroke-width="1.6"/>
+    <text x="260" y="207" text-anchor="middle" class="mono sq-sub" fill="#86efac">8 &#215; 3 = 24 squares (6 &#215; 6) &#8594; gcd = 6</text>
+  </g>
+
+  <!-- Segment Dimension Ticks (Bottom & Right) -->
+  <g class="p234">
+    <line x1="44"  y1="298" x2="206" y2="298" stroke="#475569" stroke-width="1"/>
+    <line x1="206" y1="298" x2="368" y2="298" stroke="#475569" stroke-width="1"/>
+    <line x1="368" y1="298" x2="476" y2="298" stroke="#a855f7" stroke-width="1.3"/>
+    <line x1="44"  y1="294" x2="44"  y2="302" stroke="#475569" stroke-width="1"/>
+    <line x1="206" y1="294" x2="206" y2="302" stroke="#475569" stroke-width="1"/>
+    <line x1="368" y1="294" x2="368" y2="302" stroke="#a855f7" stroke-width="1.3"/>
+    <line x1="476" y1="294" x2="476" y2="302" stroke="#a855f7" stroke-width="1.3"/>
+    <text x="125" y="313" text-anchor="middle" class="mono dim-lbl" fill="#94a3b8">18</text>
+    <text x="287" y="313" text-anchor="middle" class="mono dim-lbl" fill="#94a3b8">18</text>
+    <text x="422" y="313" text-anchor="middle" class="mono dim-lbl" fill="#c084fc">12</text>
+  </g>
+
+  <g class="p34">
+    <line x1="482" y1="122" x2="482" y2="230" stroke="#475569" stroke-width="1"/>
+    <line x1="482" y1="230" x2="482" y2="284" stroke="#22c55e" stroke-width="1.3"/>
+    <line x1="479" y1="122" x2="485" y2="122" stroke="#475569" stroke-width="1"/>
+    <line x1="479" y1="230" x2="485" y2="230" stroke="#22c55e" stroke-width="1.3"/>
+    <line x1="479" y1="284" x2="485" y2="284" stroke="#22c55e" stroke-width="1.3"/>
+    <text x="495" y="180" text-anchor="middle" class="mono dim-lbl" fill="#94a3b8">12</text>
+    <text x="495" y="261" text-anchor="middle" class="mono dim-lbl" fill="#4ade80">6</text>
+  </g>
+
+  <!-- Animated Stage Pointer -->
+  <polygon points="0,0 -5,6 5,6" fill="#38bdf8" class="stage-ptr"/>
+
+  <!-- RIGHT PANEL: Live Auxiliary State Panel (Division Trace + Bezout Back-Substitution) -->
+  <rect x="520" y="74" width="360" height="246" rx="10" fill="#111827" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="534" y="94" class="panel-hdr">DIVISION &amp; REMAINDER TRACE</text>
+
+  <!-- Static row backgrounds -->
+  <rect x="532" y="104" width="336" height="26" rx="6" fill="#162032" stroke="#1e293b" stroke-width="1"/>
+  <rect x="532" y="134" width="336" height="26" rx="6" fill="#162032" stroke="#1e293b" stroke-width="1"/>
+  <rect x="532" y="164" width="336" height="26" rx="6" fill="#162032" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Moving active row highlight bar -->
+  <rect x="532" y="104" width="336" height="26" rx="6" stroke-width="1.8" class="trace-cursor"/>
+
+  <!-- Row 1 -->
+  <text x="543" y="121" class="mono trace-idx">1.</text>
+  <text x="564" y="121" class="mono trace-txt">48 = 2 &#215; 18 + 12</text>
+  <rect x="794" y="108" width="66" height="18" rx="9" stroke-width="1.2" class="r1-pill"/>
+  <text x="827" y="120" text-anchor="middle" class="mono pill-txt" fill="#e9d5ff">rem = 12</text>
+
+  <!-- Row 2 -->
+  <text x="543" y="151" class="mono trace-idx">2.</text>
+  <text x="564" y="151" class="mono trace-txt">18 = 1 &#215; 12 + 6</text>
+  <rect x="794" y="138" width="66" height="18" rx="9" stroke-width="1.2" class="r2-pill"/>
+  <text x="827" y="150" text-anchor="middle" class="mono pill-txt" fill="#e9d5ff">rem = 6</text>
+
+  <!-- Row 3 -->
+  <text x="543" y="181" class="mono trace-idx">3.</text>
+  <text x="564" y="181" class="mono trace-txt">12 = 2 &#215; 6 + 0</text>
+  <rect x="794" y="168" width="66" height="18" rx="9" stroke-width="1.2" class="r3-pill"/>
+  <text x="827" y="180" text-anchor="middle" class="mono pill-txt" fill="#86efac">rem = 0</text>
+
+  <!-- Divider between Division Trace and Bezout Back-Substitution -->
+  <line x1="532" y1="198" x2="868" y2="198" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="534" y="214" class="panel-hdr">BEZOUT BACK-SUBSTITUTION (ax + by = g)</text>
+
+  <g class="bez-12">
+    <text x="536" y="233" class="mono bez-txt" fill="#bae6fd">From (2):  6 = 18 - 1 &#215; 12</text>
+    <text x="536" y="252" class="mono bez-txt" fill="#bae6fd">Sub  (1):  6 = 18 - (48 - 2 &#215; 18)</text>
+  </g>
+
+  <rect x="532" y="261" width="336" height="24" rx="6" stroke-width="1.4" class="bez-box"/>
+  <text x="538" y="277" class="mono bez-txt bez-3" font-weight="700" fill="#86efac">Collect:   6 = 48 &#215; (-1) + 18 &#215; 3</text>
+
+  <!-- Live Output Coefficient Chips -->
+  <rect x="532" y="292" width="104" height="22" rx="6" stroke-width="1.3" class="g-chip"/>
+  <text x="584" y="307" text-anchor="middle" class="mono pill-txt p456" fill="#4ade80">g = 6</text>
+  <text x="584" y="307" text-anchor="middle" class="mono pill-txt p1" fill="#64748b">g = ?</text>
+  <text x="584" y="307" text-anchor="middle" class="mono pill-txt p2" fill="#64748b">g = ?</text>
+  <text x="584" y="307" text-anchor="middle" class="mono pill-txt p3" fill="#64748b">g = ?</text>
+
+  <rect x="644" y="292" width="108" height="22" rx="6" stroke-width="1.3" class="xy-chip"/>
+  <text x="698" y="307" text-anchor="middle" class="mono pill-txt p6" fill="#4ade80">x = -1</text>
+  <text x="698" y="307" text-anchor="middle" class="mono pill-txt p1" fill="#64748b">x = ...</text>
+  <text x="698" y="307" text-anchor="middle" class="mono pill-txt p2" fill="#64748b">x = ...</text>
+  <text x="698" y="307" text-anchor="middle" class="mono pill-txt p3" fill="#64748b">x = ...</text>
+  <text x="698" y="307" text-anchor="middle" class="mono pill-txt p4" fill="#64748b">x = ...</text>
+  <text x="698" y="307" text-anchor="middle" class="mono pill-txt p5" fill="#94a3b8">x = ...</text>
+
+  <rect x="760" y="292" width="108" height="22" rx="6" stroke-width="1.3" class="xy-chip"/>
+  <text x="814" y="307" text-anchor="middle" class="mono pill-txt p6" fill="#4ade80">y = 3</text>
+  <text x="814" y="307" text-anchor="middle" class="mono pill-txt p1" fill="#64748b">y = ...</text>
+  <text x="814" y="307" text-anchor="middle" class="mono pill-txt p2" fill="#64748b">y = ...</text>
+  <text x="814" y="307" text-anchor="middle" class="mono pill-txt p3" fill="#64748b">y = ...</text>
+  <text x="814" y="307" text-anchor="middle" class="mono pill-txt p4" fill="#64748b">y = ...</text>
+  <text x="814" y="307" text-anchor="middle" class="mono pill-txt p5" fill="#94a3b8">y = ...</text>
+
+  <!-- COLOR LEGEND BAR -->
+  <rect x="28" y="333" width="12" height="12" rx="3" fill="rgba(56, 189, 248, 0.3)" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="46" y="343" class="legend-txt">Active Pair / Frame</text>
+
+  <rect x="184" y="333" width="12" height="12" rx="3" fill="rgba(245, 158, 11, 0.35)" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="202" y="343" class="legend-txt">Carved Squares (q &#215; b)</text>
+
+  <rect x="372" y="333" width="12" height="12" rx="3" fill="rgba(168, 85, 247, 0.35)" stroke="#a855f7" stroke-width="1.4"/>
+  <text x="390" y="343" class="legend-txt">Remainder (a mod b)</text>
+
+  <rect x="556" y="333" width="12" height="12" rx="3" fill="rgba(34, 197, 94, 0.35)" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="574" y="343" class="legend-txt">Settled GCD &amp; Bezout Verified</text>
+
+  <!-- BOTTOM NARRATION & PROGRESS BAR -->
+  <rect x="20" y="358" width="860" height="64" rx="10" fill="#111827" stroke="#1e293b" stroke-width="1.5"/>
+
+  <rect x="32" y="369" width="76" height="24" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/>
+  <text x="70" y="385" text-anchor="middle" class="mono step-txt p1">Step 1/6</text>
+  <text x="70" y="385" text-anchor="middle" class="mono step-txt p2">Step 2/6</text>
+  <text x="70" y="385" text-anchor="middle" class="mono step-txt p3">Step 3/6</text>
+  <text x="70" y="385" text-anchor="middle" class="mono step-txt p4">Step 4/6</text>
+  <text x="70" y="385" text-anchor="middle" class="mono step-txt p5">Step 5/6</text>
+  <text x="70" y="385" text-anchor="middle" class="mono step-txt p6">Step 6/6</text>
+
+  <text x="122" y="385" class="cap-txt p1">Start with a 48 &#215; 18 rectangle; tile using the largest square of side b = 18.</text>
+  <text x="122" y="385" class="cap-txt p2">Divide 48 = 2 &#215; 18 + 12: carve two 18 &#215; 18 squares, leaving a 12 &#215; 18 remainder.</text>
+  <text x="122" y="385" class="cap-txt p3">Divide 18 = 1 &#215; 12 + 6: carve one 12 &#215; 12 square, leaving a 12 &#215; 6 remainder.</text>
+  <text x="122" y="385" class="cap-txt p4">Divide 12 = 2 &#215; 6 + 0: two 6 &#215; 6 squares fit exactly (rem = 0), so gcd(48, 18) = 6!</text>
+  <text x="122" y="385" class="cap-txt p5">6 &#215; 6 tiles cover the whole 48 &#215; 18 grid (24 tiles); back-substitute remainders for Bezout.</text>
+  <text x="122" y="385" class="cap-txt p6">Bezout verified: 48 &#215; (-1) + 18 &#215; 3 = -48 + 54 = 6  (g = 6, x = -1, y = 3).</text>
+
+  <!-- Progress Bar -->
+  <rect x="32" y="404" width="836" height="6" rx="3" fill="#1e293b"/>
+  <g transform="translate(32, 404)">
+    <rect x="0" y="0" width="836" height="6" rx="3" fill="#38bdf8" class="prog-fill"/>
+  </g>
+</svg>

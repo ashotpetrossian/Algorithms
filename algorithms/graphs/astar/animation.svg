@@ -1,0 +1,579 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 456" width="900" height="456" role="img" aria-label="A* best-first search exploring around a wall with f equals g plus h, followed by a robot walking step by step along the optimal 10-step path to the goal">
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 17px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 11.5px; fill: #94a3b8; }
+    .card-title { font-size: 12.5px; font-weight: 700; fill: #e2e8f0; }
+    .axis { font-size: 10.5px; font-weight: 600; fill: #64748b; }
+    .cell-coord { font-size: 9.5px; font-weight: 600; fill: #94a3b8; }
+    .cell-h { font-size: 9.5px; font-weight: 600; fill: #cbd5e1; }
+    .pq-hdr { font-size: 10px; font-weight: 700; fill: #64748b; }
+    .pq-txt { font-size: 11.5px; fill: #e2e8f0; }
+    .pq-pill { font-size: 9.5px; font-weight: 700; fill: #f8fafc; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .step-pill { font-size: 11px; font-weight: 700; }
+    .narration { font-size: 11.5px; fill: #e2e8f0; }
+
+    /* 14s total cycle:
+       Phase 1 (0%..14%):   Start S(0,0), push neighbors (0,1) f=4 and (1,0) f=6
+       Phase 2 (14%..28%):  Expand down col 1 toward wall gap (3,2); skip away-from-goal cells
+       Phase 3 (28%..42%):  Cross wall gap (3,2) -> (3,3); climb right side toward Goal G
+       Phase 4 (42%..56%):  Goal G(0,4) popped with optimal cost g=10; lock shortest path!
+       Phase 5 (56%..88%):  ROBOT WALKS step-by-step through all 10 tiles from S around wall to G
+       Phase 6 (88%..100%): Goal reached! Cost=10, 13/21 cells expanded vs Dijkstra 21/21
+    */
+
+    @keyframes vis1 { 0% { opacity: 1; } 14% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis2 { 0% { opacity: 0; } 14% { opacity: 1; } 28% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis3 { 0% { opacity: 0; } 28% { opacity: 1; } 42% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis4 { 0% { opacity: 0; } 42% { opacity: 1; } 56% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis5 { 0% { opacity: 0; } 56% { opacity: 1; } 88% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes vis6 { 0% { opacity: 0; } 88% { opacity: 1; } 100% { opacity: 1; } }
+
+    .p1 { animation: vis1 14s steps(1, end) infinite; }
+    .p2 { animation: vis2 14s steps(1, end) infinite; }
+    .p3 { animation: vis3 14s steps(1, end) infinite; }
+    .p4 { animation: vis4 14s steps(1, end) infinite; }
+    .p5 { animation: vis5 14s steps(1, end) infinite; }
+    .p6 { animation: vis6 14s steps(1, end) infinite; }
+
+    /* Sub-step walk telemetry during Phase 5 (56%..88%) */
+    @keyframes wA { 0% { opacity: 0; } 56% { opacity: 1; } 68.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes wB { 0% { opacity: 0; } 68.5% { opacity: 1; } 75.5% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes wC { 0% { opacity: 0; } 75.5% { opacity: 1; } 88% { opacity: 0; } 100% { opacity: 0; } }
+    .wa { animation: wA 14s steps(1, end) infinite; }
+    .wb { animation: wB 14s steps(1, end) infinite; }
+    .wc { animation: wC 14s steps(1, end) infinite; }
+
+    /* Progress bar across full 14s cycle */
+    @keyframes progressAnim {
+      0%   { stroke-dashoffset: 832; stroke: #38bdf8; }
+      56%  { stroke-dashoffset: 366; stroke: #38bdf8; }
+      88%  { stroke-dashoffset: 100; stroke: #22c55e; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .progress-bar { animation: progressAnim 14s linear infinite; }
+
+    /* Robot walking smoothly tile-by-tile along the 10-step optimal path:
+       (0,0)->(0,1)->(1,1)->(2,1)->(3,1)->(3,2)->(3,3)->(2,3)->(1,3)->(0,3)->(0,4)
+       Grid strides: dx = 70px, dy = 52px. Origin at (0,0) center (94,139). */
+    @keyframes robotWalk {
+      0%, 56.0%   { transform: translate(0px,   0px);   }
+      59.5%       { transform: translate(70px,  0px);   }
+      62.5%       { transform: translate(70px,  52px);  }
+      65.5%       { transform: translate(70px,  104px); }
+      68.5%       { transform: translate(70px,  156px); }
+      72.0%       { transform: translate(140px, 156px); }
+      75.5%       { transform: translate(210px, 156px); }
+      78.5%       { transform: translate(210px, 104px); }
+      81.5%       { transform: translate(210px, 52px);  }
+      84.5%       { transform: translate(210px, 0px);   }
+      88.0%, 98%  { transform: translate(280px, 0px);   }
+      99.5%, 100% { transform: translate(0px,   0px);   }
+    }
+    .robot { animation: robotWalk 14s linear infinite; }
+
+    /* Subtle robot visor glow when moving / celebrating */
+    @keyframes visorGlow {
+      0%, 55%     { fill: #38bdf8; }
+      56%, 87%    { fill: #38bdf8; }
+      88%, 98%    { fill: #4ade80; }
+      100%        { fill: #38bdf8; }
+    }
+    .visor { animation: visorGlow 14s linear infinite; }
+
+    /* Glowing path trail drawn directly behind the robot treads (exact total length = 592px) */
+    @keyframes trailDraw {
+      0%, 56.0%   { stroke-dashoffset: 592; opacity: 0; }
+      56.2%       { stroke-dashoffset: 592; opacity: 1; }
+      59.5%       { stroke-dashoffset: 522; opacity: 1; }
+      62.5%       { stroke-dashoffset: 470; opacity: 1; }
+      65.5%       { stroke-dashoffset: 418; opacity: 1; }
+      68.5%       { stroke-dashoffset: 366; opacity: 1; }
+      72.0%       { stroke-dashoffset: 296; opacity: 1; }
+      75.5%       { stroke-dashoffset: 226; opacity: 1; }
+      78.5%       { stroke-dashoffset: 174; opacity: 1; }
+      81.5%       { stroke-dashoffset: 122; opacity: 1; }
+      84.5%       { stroke-dashoffset: 70;  opacity: 1; }
+      88.0%, 98%  { stroke-dashoffset: 0;   opacity: 1; }
+      99.5%, 100% { stroke-dashoffset: 592; opacity: 0; }
+    }
+    .walk-trail { animation: trailDraw 14s linear infinite; }
+
+    /* Dashed preview of planned path during Phase 4 (42%..56%) */
+    @keyframes planPreview {
+      0%, 41%     { opacity: 0; }
+      44%, 56%    { opacity: 0.7; }
+      58%, 100%   { opacity: 0; }
+    }
+    .plan-line { animation: planPreview 14s linear infinite; }
+
+    /* Goal arrival celebration pulse */
+    @keyframes goalPulse {
+      0%, 87.5%   { opacity: 0; transform: scale(0.7); }
+      91%         { opacity: 0.9; transform: scale(1.18); }
+      96%, 98%    { opacity: 0.35; transform: scale(1.3); }
+      100%        { opacity: 0; transform: scale(0.7); }
+    }
+    .goal-ring { transform-box: fill-box; transform-origin: center; animation: goalPulse 14s ease-out infinite; }
+
+    /* Per-tile search and robot-step illumination:
+       Idle: #1e293b / #334155
+       Open PQ: #78350f / #f59e0b
+       Expanded: #312e81 / #818cf8
+       Path stepped by robot: #14532d / #22c55e
+    */
+    @keyframes t00 {
+      0%, 13%     { fill: #0c4a6e; stroke: #38bdf8; }
+      14%, 55%    { fill: #312e81; stroke: #818cf8; }
+      56%, 98%    { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes t01 {
+      0%, 13%     { fill: #78350f; stroke: #f59e0b; }
+      14%, 58.5%  { fill: #312e81; stroke: #818cf8; }
+      59.5%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #78350f; stroke: #f59e0b; }
+    }
+    @keyframes t10 {
+      0%, 13%     { fill: #78350f; stroke: #f59e0b; }
+      14%, 98%    { fill: #312e81; stroke: #818cf8; }
+      99.5%, 100% { fill: #78350f; stroke: #f59e0b; }
+    }
+    @keyframes t11 {
+      0%, 13%     { fill: #1e293b; stroke: #334155; }
+      14%, 61.5%  { fill: #312e81; stroke: #818cf8; }
+      62.5%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t20 {
+      0%, 13%     { fill: #1e293b; stroke: #334155; }
+      14%, 27%    { fill: #78350f; stroke: #f59e0b; }
+      28%, 98%    { fill: #312e81; stroke: #818cf8; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t21 {
+      0%, 13%     { fill: #1e293b; stroke: #334155; }
+      14%, 64.5%  { fill: #312e81; stroke: #818cf8; }
+      65.5%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t31 {
+      0%, 13%     { fill: #1e293b; stroke: #334155; }
+      14%, 27%    { fill: #78350f; stroke: #f59e0b; }
+      28%, 67.5%  { fill: #312e81; stroke: #818cf8; }
+      68.5%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t32 {
+      0%, 27%     { fill: #1e293b; stroke: #334155; }
+      28%, 35%    { fill: #78350f; stroke: #f59e0b; }
+      36%, 71.0%  { fill: #312e81; stroke: #818cf8; }
+      72.0%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t33 {
+      0%, 27%     { fill: #1e293b; stroke: #334155; }
+      28%, 41%    { fill: #78350f; stroke: #f59e0b; }
+      42%, 74.5%  { fill: #312e81; stroke: #818cf8; }
+      75.5%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t23 {
+      0%, 27%     { fill: #1e293b; stroke: #334155; }
+      28%, 41%    { fill: #78350f; stroke: #f59e0b; }
+      42%, 77.5%  { fill: #312e81; stroke: #818cf8; }
+      78.5%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t13 {
+      0%, 41%     { fill: #1e293b; stroke: #334155; }
+      42%, 80.5%  { fill: #312e81; stroke: #818cf8; }
+      81.5%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t03 {
+      0%, 41%     { fill: #1e293b; stroke: #334155; }
+      42%, 83.5%  { fill: #312e81; stroke: #818cf8; }
+      84.5%, 98%  { fill: #14532d; stroke: #22c55e; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+    @keyframes t04 {
+      0%, 41%     { fill: #1e293b; stroke: #38bdf8; }
+      42%, 87.0%  { fill: #0c4a6e; stroke: #38bdf8; }
+      88.0%, 98%  { fill: #15803d; stroke: #4ade80; }
+      99.5%, 100% { fill: #1e293b; stroke: #38bdf8; }
+    }
+    @keyframes tFrontierLate {
+      0%, 41%     { fill: #1e293b; stroke: #334155; }
+      42%, 98%    { fill: #451a03; stroke: #b45309; }
+      99.5%, 100% { fill: #1e293b; stroke: #334155; }
+    }
+
+    .tile-00 { animation: t00 14s linear infinite; }
+    .tile-01 { animation: t01 14s linear infinite; }
+    .tile-10 { animation: t10 14s linear infinite; }
+    .tile-11 { animation: t11 14s linear infinite; }
+    .tile-20 { animation: t20 14s linear infinite; }
+    .tile-21 { animation: t21 14s linear infinite; }
+    .tile-31 { animation: t31 14s linear infinite; }
+    .tile-32 { animation: t32 14s linear infinite; }
+    .tile-33 { animation: t33 14s linear infinite; }
+    .tile-23 { animation: t23 14s linear infinite; }
+    .tile-13 { animation: t13 14s linear infinite; }
+    .tile-03 { animation: t03 14s linear infinite; }
+    .tile-04 { animation: t04 14s linear infinite; }
+    .tile-open { animation: tFrontierLate 14s linear infinite; }
+  </style>
+
+  <!-- Outer Dark Slate Canvas -->
+  <rect x="2" y="2" width="896" height="452" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <rect x="16" y="14" width="868" height="48" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="34" class="title">A* Search &amp; Robot Grid Navigation: f(n) = g(n) + h(n)</text>
+  <text x="32" y="52" class="sub">Phase 1-4: Heuristic search around wall | Phase 5-6: Robot walks optimal 10-step route from S(0,0) to G(0,4)</text>
+
+  <rect x="652" y="24" width="114" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="709" y="42" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#bae6fd">O((V+E) log V)</text>
+  <rect x="774" y="24" width="96" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="822" y="42" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#86efac">Cost = 10</text>
+
+  <!-- Left Panel: 5x5 Robot Navigation Grid -->
+  <rect x="16" y="72" width="424" height="314" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="92" class="card-title">5x5 Grid World — Robot &amp; Obstacle Wall</text>
+  <text x="424" y="92" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">h = |r-0| + |c-4|</text>
+
+  <!-- Column headers -->
+  <text x="94"  y="110" text-anchor="middle" class="axis mono">c=0</text>
+  <text x="164" y="110" text-anchor="middle" class="axis mono">c=1</text>
+  <text x="234" y="110" text-anchor="middle" class="axis mono">c=2</text>
+  <text x="304" y="110" text-anchor="middle" class="axis mono">c=3</text>
+  <text x="374" y="110" text-anchor="middle" class="axis mono">c=4</text>
+
+  <!-- Row headers -->
+  <text x="42" y="143" text-anchor="middle" class="axis mono">r=0</text>
+  <text x="42" y="195" text-anchor="middle" class="axis mono">r=1</text>
+  <text x="42" y="247" text-anchor="middle" class="axis mono">r=2</text>
+  <text x="42" y="299" text-anchor="middle" class="axis mono">r=3</text>
+  <text x="42" y="351" text-anchor="middle" class="axis mono">r=4</text>
+
+  <!-- Row 0 -->
+  <rect x="62"  y="116" width="64" height="46" rx="7" stroke-width="1.6" class="tile-00"/>
+  <text x="70"  y="130" class="mono" font-size="10" font-weight="700" fill="#86efac">S</text>
+  <text x="118" y="156" text-anchor="end" class="cell-h mono">h=4</text>
+
+  <rect x="132" y="116" width="64" height="46" rx="7" stroke-width="1.6" class="tile-01"/>
+  <text x="140" y="130" class="cell-coord mono">0,1</text>
+  <text x="188" y="156" text-anchor="end" class="cell-h mono">h=3</text>
+
+  <rect x="202" y="116" width="64" height="46" rx="7" fill="#450a0a" stroke="#dc2626" stroke-width="1.5"/>
+  <line x1="210" y1="126" x2="258" y2="126" stroke="#991b1b" stroke-width="1.2"/>
+  <line x1="210" y1="152" x2="258" y2="152" stroke="#991b1b" stroke-width="1.2"/>
+  <text x="234" y="144" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#fca5a5">WALL</text>
+
+  <rect x="272" y="116" width="64" height="46" rx="7" stroke-width="1.6" class="tile-03"/>
+  <text x="280" y="130" class="cell-coord mono">0,3</text>
+  <text x="328" y="156" text-anchor="end" class="cell-h mono">h=1</text>
+
+  <rect x="342" y="116" width="64" height="46" rx="7" stroke-width="1.8" class="tile-04"/>
+  <circle cx="374" cy="139" r="16" fill="none" stroke="#4ade80" stroke-width="2.5" class="goal-ring"/>
+  <text x="350" y="130" class="mono" font-size="10" font-weight="700" fill="#38bdf8">GOAL</text>
+  <text x="398" y="156" text-anchor="end" class="cell-h mono">h=0</text>
+
+  <!-- Row 1 -->
+  <rect x="62"  y="168" width="64" height="46" rx="7" stroke-width="1.5" class="tile-10"/>
+  <text x="70"  y="182" class="cell-coord mono">1,0</text>
+  <text x="118" y="208" text-anchor="end" class="cell-h mono">h=5</text>
+
+  <rect x="132" y="168" width="64" height="46" rx="7" stroke-width="1.6" class="tile-11"/>
+  <text x="140" y="182" class="cell-coord mono">1,1</text>
+  <text x="188" y="208" text-anchor="end" class="cell-h mono">h=4</text>
+
+  <rect x="202" y="168" width="64" height="46" rx="7" fill="#450a0a" stroke="#dc2626" stroke-width="1.5"/>
+  <line x1="210" y1="178" x2="258" y2="178" stroke="#991b1b" stroke-width="1.2"/>
+  <line x1="210" y1="204" x2="258" y2="204" stroke="#991b1b" stroke-width="1.2"/>
+  <text x="234" y="196" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#fca5a5">WALL</text>
+
+  <rect x="272" y="168" width="64" height="46" rx="7" stroke-width="1.6" class="tile-13"/>
+  <text x="280" y="182" class="cell-coord mono">1,3</text>
+  <text x="328" y="208" text-anchor="end" class="cell-h mono">h=2</text>
+
+  <rect x="342" y="168" width="64" height="46" rx="7" stroke-width="1.4" class="tile-open"/>
+  <text x="350" y="182" class="cell-coord mono">1,4</text>
+  <text x="398" y="208" text-anchor="end" class="cell-h mono">h=1</text>
+
+  <!-- Row 2 -->
+  <rect x="62"  y="220" width="64" height="46" rx="7" stroke-width="1.5" class="tile-20"/>
+  <text x="70"  y="234" class="cell-coord mono">2,0</text>
+  <text x="118" y="260" text-anchor="end" class="cell-h mono">h=6</text>
+
+  <rect x="132" y="220" width="64" height="46" rx="7" stroke-width="1.6" class="tile-21"/>
+  <text x="140" y="234" class="cell-coord mono">2,1</text>
+  <text x="188" y="260" text-anchor="end" class="cell-h mono">h=5</text>
+
+  <rect x="202" y="220" width="64" height="46" rx="7" fill="#450a0a" stroke="#dc2626" stroke-width="1.5"/>
+  <line x1="210" y1="230" x2="258" y2="230" stroke="#991b1b" stroke-width="1.2"/>
+  <line x1="210" y1="256" x2="258" y2="256" stroke="#991b1b" stroke-width="1.2"/>
+  <text x="234" y="248" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#fca5a5">WALL</text>
+
+  <rect x="272" y="220" width="64" height="46" rx="7" stroke-width="1.6" class="tile-23"/>
+  <text x="280" y="234" class="cell-coord mono">2,3</text>
+  <text x="328" y="260" text-anchor="end" class="cell-h mono">h=3</text>
+
+  <rect x="342" y="220" width="64" height="46" rx="7" stroke-width="1.4" class="tile-open"/>
+  <text x="350" y="234" class="cell-coord mono">2,4</text>
+  <text x="398" y="260" text-anchor="end" class="cell-h mono">h=2</text>
+
+  <!-- Row 3 (wall gap at 3,2) -->
+  <rect x="62"  y="272" width="64" height="46" rx="7" fill="#1e293b" stroke="#334155" stroke-width="1.3"/>
+  <text x="70"  y="286" class="cell-coord mono">3,0</text>
+  <text x="118" y="312" text-anchor="end" class="cell-h mono" fill="#64748b">h=7</text>
+
+  <rect x="132" y="272" width="64" height="46" rx="7" stroke-width="1.6" class="tile-31"/>
+  <text x="140" y="286" class="cell-coord mono">3,1</text>
+  <text x="188" y="312" text-anchor="end" class="cell-h mono">h=6</text>
+
+  <rect x="202" y="272" width="64" height="46" rx="7" stroke-width="1.6" class="tile-32"/>
+  <text x="210" y="286" class="mono" font-size="9.5" font-weight="700" fill="#fde68a">GAP</text>
+  <text x="258" y="312" text-anchor="end" class="cell-h mono">h=5</text>
+
+  <rect x="272" y="272" width="64" height="46" rx="7" stroke-width="1.6" class="tile-33"/>
+  <text x="280" y="286" class="cell-coord mono">3,3</text>
+  <text x="328" y="312" text-anchor="end" class="cell-h mono">h=4</text>
+
+  <rect x="342" y="272" width="64" height="46" rx="7" stroke-width="1.4" class="tile-open"/>
+  <text x="350" y="286" class="cell-coord mono">3,4</text>
+  <text x="398" y="312" text-anchor="end" class="cell-h mono">h=3</text>
+
+  <!-- Row 4 (pruned away-from-goal cells + wall at 4,2) -->
+  <rect x="62"  y="324" width="64" height="46" rx="7" fill="#172033" stroke="#334155" stroke-width="1.2"/>
+  <text x="70"  y="338" class="cell-coord mono" fill="#64748b">4,0</text>
+  <text x="118" y="364" text-anchor="end" class="cell-h mono" fill="#64748b">h=8</text>
+
+  <rect x="132" y="324" width="64" height="46" rx="7" fill="#172033" stroke="#334155" stroke-width="1.2"/>
+  <text x="140" y="338" class="cell-coord mono" fill="#64748b">4,1</text>
+  <text x="188" y="364" text-anchor="end" class="cell-h mono" fill="#64748b">h=7</text>
+
+  <rect x="202" y="324" width="64" height="46" rx="7" fill="#450a0a" stroke="#dc2626" stroke-width="1.5"/>
+  <line x1="210" y1="334" x2="258" y2="334" stroke="#991b1b" stroke-width="1.2"/>
+  <line x1="210" y1="360" x2="258" y2="360" stroke="#991b1b" stroke-width="1.2"/>
+  <text x="234" y="352" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#fca5a5">WALL</text>
+
+  <rect x="272" y="324" width="64" height="46" rx="7" fill="#172033" stroke="#334155" stroke-width="1.2"/>
+  <text x="280" y="338" class="cell-coord mono" fill="#64748b">4,3</text>
+  <text x="328" y="364" text-anchor="end" class="cell-h mono" fill="#64748b">h=5</text>
+
+  <rect x="342" y="324" width="64" height="46" rx="7" fill="#172033" stroke="#334155" stroke-width="1.2"/>
+  <text x="350" y="338" class="cell-coord mono" fill="#64748b">4,4</text>
+  <text x="398" y="364" text-anchor="end" class="cell-h mono" fill="#64748b">h=4</text>
+
+  <!-- Planned Path Dashed Preview (Phase 4) -->
+  <polyline
+    points="94,139 164,139 164,191 164,243 164,295 234,295 304,295 304,243 304,191 304,139 374,139"
+    fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"
+    class="plan-line"/>
+
+  <!-- Glowing Emerald Walk Trail Drawn Directly Behind the Robot (exact length = 592) -->
+  <polyline
+    points="94,139 164,139 164,191 164,243 164,295 234,295 304,295 304,243 304,191 304,139 374,139"
+    fill="none" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"
+    stroke-dasharray="592" class="walk-trail"/>
+
+  <!-- Target Flag Icon on Goal G(0,4) -->
+  <g transform="translate(374,139)">
+    <circle cx="0" cy="0" r="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+    <circle cx="0" cy="0" r="5" fill="#38bdf8"/>
+  </g>
+
+  <!-- Vector Autonomous Robot (centered at S(0,0) = (94,139), walks smoothly to G(0,4)) -->
+  <g class="robot">
+    <g transform="translate(94,139)">
+      <!-- Soft shadow / hover glow -->
+      <ellipse cx="0" cy="14" rx="14" ry="4" fill="#020617" opacity="0.65"/>
+      <!-- Antenna -->
+      <line x1="0" y1="-12" x2="0" y2="-17" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="0" cy="-18" r="2.8" class="visor"/>
+      <!-- Left and right wheel treads -->
+      <rect x="-15" y="-4" width="3.5" height="14" rx="1.5" fill="#64748b"/>
+      <rect x="11.5" y="-4" width="3.5" height="14" rx="1.5" fill="#64748b"/>
+      <!-- Robot chassis -->
+      <rect x="-12" y="-12" width="24" height="22" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+      <!-- Visor screen -->
+      <rect x="-8.5" y="-7.5" width="17" height="8" rx="3" fill="#082f49"/>
+      <!-- Glowing eyes -->
+      <circle cx="-3.8" cy="-3.5" r="2.1" class="visor"/>
+      <circle cx="3.8"  cy="-3.5" r="2.1" class="visor"/>
+      <!-- Status chest LED bar -->
+      <rect x="-5" y="4" width="10" height="2.6" rx="1.2" fill="#22c55e"/>
+    </g>
+  </g>
+
+  <!-- Right Panel: Live Priority Queue (Phases 1-4) & Robot Telemetry (Phases 5-6) -->
+  <rect x="452" y="72" width="432" height="314" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Phase 1-4 Header: Open Priority Queue -->
+  <g class="p1"><text x="468" y="94" class="card-title">Live Open Min-Heap — Planning (f = g + h)</text></g>
+  <g class="p2"><text x="468" y="94" class="card-title">Live Open Min-Heap — Planning (f = g + h)</text></g>
+  <g class="p3"><text x="468" y="94" class="card-title">Live Open Min-Heap — Planning (f = g + h)</text></g>
+  <g class="p4"><text x="468" y="94" class="card-title">Goal Reached in Search — Path Locked!</text></g>
+  <g class="p5"><text x="468" y="94" class="card-title" fill="#4ade80">Robot Executing Optimal Path (Step-by-Step)</text></g>
+  <g class="p6"><text x="468" y="94" class="card-title" fill="#4ade80">Mission Complete — Optimal Route Verified</text></g>
+
+  <text x="468" y="112" class="sub">Tie-break smaller h(n) (larger g) to steer straight toward G(0,4)</text>
+
+  <!-- Table column headers (Phases 1-4) -->
+  <g class="p1">
+    <text x="476" y="135" class="pq-hdr mono">CELL</text><text x="540" y="135" class="pq-hdr mono">g(n)</text><text x="588" y="135" class="pq-hdr mono">h(n)</text><text x="642" y="135" class="pq-hdr mono">f=g+h</text><text x="726" y="135" class="pq-hdr mono">QUEUE STATE</text>
+    <line x1="468" y1="142" x2="868" y2="142" stroke="#1e293b" stroke-width="1.2"/>
+    <rect x="468" y="148" width="400" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="476" y="166" class="pq-txt mono" font-weight="700">(0,0)</text><text x="545" y="166" class="pq-txt mono">0</text><text x="593" y="166" class="pq-txt mono">4</text><text x="650" y="166" class="pq-txt mono" fill="#38bdf8" font-weight="700">4</text><text x="726" y="166" class="pq-pill mono" fill="#bae6fd">POP START S</text>
+    <rect x="468" y="182" width="400" height="28" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="476" y="200" class="pq-txt mono">(0,1)</text><text x="545" y="200" class="pq-txt mono">1</text><text x="593" y="200" class="pq-txt mono">3</text><text x="650" y="200" class="pq-txt mono" fill="#fbbf24" font-weight="700">4</text><text x="726" y="200" class="pq-pill mono" fill="#fde68a">NEXT (MIN f=4)</text>
+    <rect x="468" y="216" width="400" height="28" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <text x="476" y="234" class="pq-txt mono">(1,0)</text><text x="545" y="234" class="pq-txt mono">1</text><text x="593" y="234" class="pq-txt mono">5</text><text x="650" y="234" class="pq-txt mono">6</text><text x="726" y="234" class="pq-pill mono" fill="#94a3b8">HELD (f=6)</text>
+  </g>
+
+  <g class="p2">
+    <text x="476" y="135" class="pq-hdr mono">CELL</text><text x="540" y="135" class="pq-hdr mono">g(n)</text><text x="588" y="135" class="pq-hdr mono">h(n)</text><text x="642" y="135" class="pq-hdr mono">f=g+h</text><text x="726" y="135" class="pq-hdr mono">QUEUE STATE</text>
+    <line x1="468" y1="142" x2="868" y2="142" stroke="#1e293b" stroke-width="1.2"/>
+    <rect x="468" y="148" width="400" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="476" y="166" class="pq-txt mono" font-weight="700">(2,1)</text><text x="545" y="166" class="pq-txt mono">3</text><text x="593" y="166" class="pq-txt mono">5</text><text x="650" y="166" class="pq-txt mono" fill="#38bdf8" font-weight="700">8</text><text x="726" y="166" class="pq-pill mono" fill="#bae6fd">POP (WALL BLOCKS R)</text>
+    <rect x="468" y="182" width="400" height="28" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="476" y="200" class="pq-txt mono">(3,1)</text><text x="545" y="200" class="pq-txt mono">4</text><text x="593" y="200" class="pq-txt mono">6</text><text x="650" y="200" class="pq-txt mono" fill="#fbbf24" font-weight="700">10</text><text x="726" y="200" class="pq-pill mono" fill="#fde68a">STEER TO GAP</text>
+    <rect x="468" y="216" width="400" height="28" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <text x="476" y="234" class="pq-txt mono">(2,0)</text><text x="545" y="234" class="pq-txt mono">2</text><text x="593" y="234" class="pq-txt mono">6</text><text x="650" y="234" class="pq-txt mono">8</text><text x="726" y="234" class="pq-pill mono" fill="#94a3b8">EXPANDED (h=6)</text>
+    <rect x="468" y="250" width="400" height="28" rx="6" fill="#172033" stroke="#334155" stroke-width="1"/>
+    <text x="476" y="268" class="pq-txt mono" fill="#64748b">(3,0)</text><text x="545" y="268" class="pq-txt mono" fill="#64748b">3</text><text x="593" y="268" class="pq-txt mono" fill="#64748b">7</text><text x="650" y="268" class="pq-txt mono" fill="#64748b">10</text><text x="726" y="268" class="pq-pill mono" fill="#64748b">LOSES TIE (h=7)</text>
+  </g>
+
+  <g class="p3">
+    <text x="476" y="135" class="pq-hdr mono">CELL</text><text x="540" y="135" class="pq-hdr mono">g(n)</text><text x="588" y="135" class="pq-hdr mono">h(n)</text><text x="642" y="135" class="pq-hdr mono">f=g+h</text><text x="726" y="135" class="pq-hdr mono">QUEUE STATE</text>
+    <line x1="468" y1="142" x2="868" y2="142" stroke="#1e293b" stroke-width="1.2"/>
+    <rect x="468" y="148" width="400" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="476" y="166" class="pq-txt mono" font-weight="700">(3,2)</text><text x="545" y="166" class="pq-txt mono">5</text><text x="593" y="166" class="pq-txt mono">5</text><text x="650" y="166" class="pq-txt mono" fill="#38bdf8" font-weight="700">10</text><text x="726" y="166" class="pq-pill mono" fill="#bae6fd">PASS WALL GAP</text>
+    <rect x="468" y="182" width="400" height="28" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="476" y="200" class="pq-txt mono">(3,3)</text><text x="545" y="200" class="pq-txt mono">6</text><text x="593" y="200" class="pq-txt mono">4</text><text x="650" y="200" class="pq-txt mono" fill="#fbbf24" font-weight="700">10</text><text x="726" y="200" class="pq-pill mono" fill="#fde68a">CLIMB NEXT (h=4)</text>
+    <rect x="468" y="216" width="400" height="28" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="476" y="234" class="pq-txt mono">(2,3)</text><text x="545" y="234" class="pq-txt mono">7</text><text x="593" y="234" class="pq-txt mono">3</text><text x="650" y="234" class="pq-txt mono" fill="#fbbf24" font-weight="700">10</text><text x="726" y="234" class="pq-pill mono" fill="#fde68a">SAME f=10, h=3!</text>
+    <rect x="468" y="250" width="400" height="28" rx="6" fill="#172033" stroke="#334155" stroke-width="1"/>
+    <text x="476" y="268" class="pq-txt mono" fill="#64748b">(4,1)</text><text x="545" y="268" class="pq-txt mono" fill="#64748b">5</text><text x="593" y="268" class="pq-txt mono" fill="#64748b">7</text><text x="650" y="268" class="pq-txt mono" fill="#64748b">12</text><text x="726" y="268" class="pq-pill mono" fill="#64748b">PRUNED (f=12)</text>
+  </g>
+
+  <g class="p4">
+    <text x="476" y="135" class="pq-hdr mono">CELL</text><text x="540" y="135" class="pq-hdr mono">g(n)</text><text x="588" y="135" class="pq-hdr mono">h(n)</text><text x="642" y="135" class="pq-hdr mono">f=g+h</text><text x="726" y="135" class="pq-hdr mono">QUEUE STATE</text>
+    <line x1="468" y1="142" x2="868" y2="142" stroke="#1e293b" stroke-width="1.2"/>
+    <rect x="468" y="148" width="400" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.4"/>
+    <text x="476" y="166" class="pq-txt mono" font-weight="700">(0,4)</text><text x="545" y="166" class="pq-txt mono">10</text><text x="593" y="166" class="pq-txt mono">0</text><text x="650" y="166" class="pq-txt mono" fill="#4ade80" font-weight="700">10</text><text x="726" y="166" class="pq-pill mono" fill="#86efac">POP GOAL — OPTIMAL!</text>
+    <rect x="468" y="182" width="400" height="28" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <text x="476" y="200" class="pq-txt mono">(1,4)</text><text x="545" y="200" class="pq-txt mono">9</text><text x="593" y="200" class="pq-txt mono">1</text><text x="650" y="200" class="pq-txt mono">10</text><text x="726" y="200" class="pq-pill mono" fill="#94a3b8">NOT NEEDED</text>
+    <rect x="468" y="216" width="400" height="28" rx="6" fill="#172033" stroke="#334155" stroke-width="1"/>
+    <text x="476" y="234" class="pq-txt mono" fill="#64748b">(4,3)</text><text x="545" y="234" class="pq-txt mono" fill="#64748b">7</text><text x="593" y="234" class="pq-txt mono" fill="#64748b">5</text><text x="650" y="234" class="pq-txt mono" fill="#64748b">12</text><text x="726" y="234" class="pq-pill mono" fill="#64748b">PRUNED (f &gt; 10)</text>
+    <rect x="468" y="250" width="400" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="668" y="268" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#bae6fd">Backtrack parent[] -&gt; Dispatch Robot!</text>
+  </g>
+
+  <!-- Phase 5: Live Robot Walk Telemetry Panel -->
+  <g class="p5">
+    <rect x="468" y="132" width="400" height="148" rx="8" fill="#111827" stroke="#22c55e" stroke-width="1.4"/>
+    <text x="484" y="154" class="mono" font-size="11.5" font-weight="700" fill="#4ade80">LIVE ROBOT NAVIGATION TELEMETRY</text>
+    <line x1="484" y1="162" x2="852" y2="162" stroke="#1e293b" stroke-width="1"/>
+
+    <g class="wa">
+      <text x="484" y="184" class="mono" font-size="12" fill="#f8fafc">Leg 1/3: Heading south along col 1 toward wall gap</text>
+      <text x="484" y="206" class="mono" font-size="11.5" fill="#38bdf8">Route: (0,0) -&gt; (0,1) -&gt; (1,1) -&gt; (2,1) -&gt; (3,1)</text>
+      <text x="484" y="228" class="mono" font-size="11" fill="#fde68a">Each step along optimal path keeps f = g + h = 10</text>
+      <rect x="484" y="244" width="368" height="18" rx="4" fill="#1e293b"/>
+      <rect x="484" y="244" width="147" height="18" rx="4" fill="#22c55e"/>
+      <text x="668" y="257" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#f8fafc">4 / 10 steps</text>
+    </g>
+
+    <g class="wb">
+      <text x="484" y="184" class="mono" font-size="12" fill="#f8fafc">Leg 2/3: Crossing wall opening at (3,2)!</text>
+      <text x="484" y="206" class="mono" font-size="11.5" fill="#38bdf8">Route: ... -&gt; (3,1) -&gt; [GAP (3,2)] -&gt; (3,3)</text>
+      <text x="484" y="228" class="mono" font-size="11" fill="#fde68a">At (3,2): g = 5, h = 5 =&gt; f = 10 (exact optimal cost)</text>
+      <rect x="484" y="244" width="368" height="18" rx="4" fill="#1e293b"/>
+      <rect x="484" y="244" width="221" height="18" rx="4" fill="#22c55e"/>
+      <text x="668" y="257" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#f8fafc">6 / 10 steps</text>
+    </g>
+
+    <g class="wc">
+      <text x="484" y="184" class="mono" font-size="12" fill="#f8fafc">Leg 3/3: Climbing col 3 straight to Goal G(0,4)</text>
+      <text x="484" y="206" class="mono" font-size="11.5" fill="#38bdf8">Route: (3,3) -&gt; (2,3) -&gt; (1,3) -&gt; (0,3) -&gt; (0,4)</text>
+      <text x="484" y="228" class="mono" font-size="11" fill="#86efac">h(n) shrinks 4 -&gt; 3 -&gt; 2 -&gt; 1 -&gt; 0 on every step!</text>
+      <rect x="484" y="244" width="368" height="18" rx="4" fill="#1e293b"/>
+      <rect x="484" y="244" width="330" height="18" rx="4" fill="#22c55e"/>
+      <text x="668" y="257" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#f8fafc">9 / 10 steps</text>
+    </g>
+  </g>
+
+  <!-- Phase 6: Final Summary Card -->
+  <g class="p6">
+    <rect x="468" y="132" width="400" height="148" rx="8" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/>
+    <text x="484" y="156" class="mono" font-size="12.5" font-weight="700" fill="#4ade80">ROBOT ARRIVED AT GOAL G(0,4)!</text>
+    <text x="484" y="180" class="mono" font-size="11.5" fill="#f8fafc">Optimal Cost : 10 moves (11 tiles visited)</text>
+    <text x="484" y="202" class="mono" font-size="11.5" fill="#bae6fd">A* Expanded  : 13 / 21 walkable tiles (38% pruned)</text>
+    <text x="484" y="224" class="mono" font-size="11.5" fill="#94a3b8">Dijkstra h=0 : 21 / 21 walkable tiles</text>
+    <text x="484" y="248" class="mono" font-size="11" fill="#86efac">Admissible h &lt;= h* guarantees optimal path length!</text>
+    <text x="484" y="266" class="mono" font-size="10.5" fill="#cbd5e1">Skipped: (3,0), (4,0), (4,1), (4,3), (4,4), (1,4), (2,4), (3,4)</text>
+  </g>
+
+  <!-- Bottom Efficiency Comparison Card inside Right Panel -->
+  <rect x="468" y="294" width="400" height="78" rx="8" fill="#111827" stroke="#334155" stroke-width="1"/>
+  <text x="482" y="314" class="mono" font-size="11" font-weight="700" fill="#e2e8f0">Why A* Beats Uniform Search (Dijkstra h = 0):</text>
+  <text x="482" y="334" class="sub">- Manhattan h(r,c) = |r - r_g| + |c - c_g| is admissible &amp; consistent</text>
+  <text x="482" y="352" class="sub">- Cells away from G get higher f = g + h and are never expanded</text>
+  <text x="482" y="366" class="mono" font-size="10.5" fill="#4ade80">- Route: S(0,0) -&gt; (0,1)..(3,1) -&gt; GAP(3,2) -&gt; (3,3)..(0,3) -&gt; G(0,4)</text>
+
+  <!-- Color Legend Strip -->
+  <rect x="16" y="392" width="868" height="22" rx="6" fill="#0f172a"/>
+  <rect x="28"  y="398" width="12" height="10" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="46"  y="407" class="legend">Robot</text>
+  <rect x="108" y="398" width="12" height="10" rx="2" fill="#14532d" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="126" y="407" class="legend">Robot Path Trail</text>
+  <rect x="244" y="398" width="12" height="10" rx="2" fill="#312e81" stroke="#818cf8" stroke-width="1.4"/>
+  <text x="262" y="407" class="legend">Expanded</text>
+  <rect x="342" y="398" width="12" height="10" rx="2" fill="#78350f" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="360" y="407" class="legend">Open Frontier (PQ)</text>
+  <rect x="492" y="398" width="12" height="10" rx="2" fill="#450a0a" stroke="#dc2626" stroke-width="1.4"/>
+  <text x="510" y="407" class="legend">Wall</text>
+  <rect x="562" y="398" width="12" height="10" rx="2" fill="#172033" stroke="#334155" stroke-width="1.4"/>
+  <text x="580" y="407" class="legend">Pruned (Never Expanded)</text>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="16" y="418" width="868" height="28" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="443" x2="866" y2="443" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="34" y1="443" x2="866" y2="443" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="832" class="progress-bar"/>
+
+  <g class="p1">
+    <rect x="24" y="422" width="66" height="17" rx="4" fill="#0c4a6e"/>
+    <text x="57" y="434" text-anchor="middle" class="step-pill" fill="#38bdf8">Step 1/6</text>
+    <text x="100" y="434" class="narration">Start at S(0,0): evaluate neighbors (0,1) f=1+3=4 and (1,0) f=1+5=6; min-heap picks (0,1).</text>
+  </g>
+  <g class="p2">
+    <rect x="24" y="422" width="66" height="17" rx="4" fill="#0c4a6e"/>
+    <text x="57" y="434" text-anchor="middle" class="step-pill" fill="#38bdf8">Step 2/6</text>
+    <text x="100" y="434" class="narration">Wall blocks col 2: A* searches down col 1 toward the gap while skipping away-from-goal cells.</text>
+  </g>
+  <g class="p3">
+    <rect x="24" y="422" width="66" height="17" rx="4" fill="#0c4a6e"/>
+    <text x="57" y="434" text-anchor="middle" class="step-pill" fill="#38bdf8">Step 3/6</text>
+    <text x="100" y="434" class="narration">Discover gap (3,2) with f=5+5=10; every step around the corner keeps f=10 while h shrinks!</text>
+  </g>
+  <g class="p4">
+    <rect x="24" y="422" width="66" height="17" rx="4" fill="#14532d"/>
+    <text x="57" y="434" text-anchor="middle" class="step-pill" fill="#4ade80">Step 4/6</text>
+    <text x="100" y="434" class="narration">Goal G(0,4) popped at optimal cost g=10! Reconstruct parent[] path and dispatch the robot.</text>
+  </g>
+  <g class="p5">
+    <rect x="24" y="422" width="66" height="17" rx="4" fill="#14532d"/>
+    <text x="57" y="434" text-anchor="middle" class="step-pill" fill="#4ade80">Step 5/6</text>
+    <text x="100" y="434" class="narration">Robot walks tile-by-tile along the locked shortest route around the wall through gap (3,2)!</text>
+  </g>
+  <g class="p6">
+    <rect x="24" y="422" width="66" height="17" rx="4" fill="#14532d"/>
+    <text x="57" y="434" text-anchor="middle" class="step-pill" fill="#4ade80">Step 6/6</text>
+    <text x="100" y="434" class="narration">Robot arrives at G(0,4) in 10 moves! A* expanded only 13/21 walkable tiles vs 21/21 for Dijkstra.</text>
+  </g>
+</svg>

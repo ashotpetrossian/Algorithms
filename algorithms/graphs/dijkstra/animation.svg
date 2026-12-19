@@ -1,0 +1,650 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" width="900" height="450" role="img" aria-label="Dijkstra shortest paths algorithm animation on a 5-vertex directed graph with live min-heap, stale entry lazy deletion, and dist array">
+  <style>
+    text {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .mono {
+      font-family: Consolas, "Cascadia Code", monospace;
+    }
+
+    /* 6 equal phases across a 12s cycle (2s per phase) */
+    @keyframes vis-p1 {
+      0%, 16.3% { opacity: 1; }
+      16.7%, 99.6% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes vis-p2 {
+      0%, 16.3% { opacity: 0; }
+      16.7%, 33.0% { opacity: 1; }
+      33.4%, 100% { opacity: 0; }
+    }
+    @keyframes vis-p3 {
+      0%, 33.0% { opacity: 0; }
+      33.4%, 49.7% { opacity: 1; }
+      50.1%, 100% { opacity: 0; }
+    }
+    @keyframes vis-p4 {
+      0%, 49.7% { opacity: 0; }
+      50.1%, 66.3% { opacity: 1; }
+      66.7%, 100% { opacity: 0; }
+    }
+    @keyframes vis-p5 {
+      0%, 66.3% { opacity: 0; }
+      66.7%, 83.0% { opacity: 1; }
+      83.4%, 100% { opacity: 0; }
+    }
+    @keyframes vis-p6 {
+      0%, 83.0% { opacity: 0; }
+      83.4%, 99.6% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes vis-p2-p3 {
+      0%, 16.3% { opacity: 0; }
+      16.7%, 49.7% { opacity: 1; }
+      50.1%, 100% { opacity: 0; }
+    }
+    @keyframes vis-p2-to-p6 {
+      0%, 16.3% { opacity: 0; }
+      16.7%, 99.6% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    @keyframes vis-p4-to-p6 {
+      0%, 49.7% { opacity: 0; }
+      50.1%, 99.6% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .p1 { animation: vis-p1 12s linear infinite; }
+    .p2 { animation: vis-p2 12s linear infinite; }
+    .p3 { animation: vis-p3 12s linear infinite; }
+    .p4 { animation: vis-p4 12s linear infinite; }
+    .p5 { animation: vis-p5 12s linear infinite; }
+    .p6 { animation: vis-p6 12s linear infinite; }
+
+    .p2-3 { animation: vis-p2-p3 12s linear infinite; }
+    .p2-6 { animation: vis-p2-to-p6 12s linear infinite; }
+    .p4-6 { animation: vis-p4-to-p6 12s linear infinite; }
+
+    /* Moving active-node spotlight ring: 0 -gt 2 -gt 4 -gt 1 -gt 3 -gt hidden */
+    @keyframes ring-move {
+      0%, 15.0%    { transform: translate(86px, 250px); opacity: 1; }
+      17.0%, 31.5% { transform: translate(248px, 326px); opacity: 1; }
+      33.5%, 48.0% { transform: translate(428px, 326px); opacity: 1; }
+      50.0%, 64.5% { transform: translate(248px, 174px); opacity: 1; }
+      66.5%, 81.5% { transform: translate(428px, 174px); opacity: 1; }
+      83.5%, 99.0% { transform: translate(428px, 174px); opacity: 0; }
+      99.5%        { transform: translate(86px, 250px); opacity: 0; }
+      100%         { transform: translate(86px, 250px); opacity: 1; }
+    }
+    .active-ring {
+      animation: ring-move 12s ease-in-out infinite;
+    }
+
+    /* Progress bar */
+    @keyframes progress-sweep {
+      0% { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+    .progress-bar {
+      transform-origin: 0px 3px;
+      animation: progress-sweep 12s linear infinite;
+    }
+
+    /* Vertex circle states */
+    @keyframes node-v1 {
+      0%, 16.3%    { fill: #451a03; stroke: #f59e0b; }
+      16.7%, 33.0% { fill: #451a03; stroke: #f59e0b; }
+      33.4%, 49.7% { fill: #2e1065; stroke: #a855f7; }
+      50.1%, 99.6% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #451a03; stroke: #f59e0b; }
+    }
+    @keyframes node-v2 {
+      0%, 16.3%    { fill: #451a03; stroke: #f59e0b; }
+      16.7%, 99.6% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #451a03; stroke: #f59e0b; }
+    }
+    @keyframes node-v3 {
+      0%, 16.3%    { fill: #1e293b; stroke: #64748b; }
+      16.7%, 33.0% { fill: #451a03; stroke: #f59e0b; }
+      33.4%, 49.7% { fill: #2e1065; stroke: #a855f7; }
+      50.1%, 66.3% { fill: #451a03; stroke: #f59e0b; }
+      66.7%, 99.6% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #64748b; }
+    }
+    @keyframes node-v4 {
+      0%, 16.3%    { fill: #1e293b; stroke: #64748b; }
+      16.7%, 33.0% { fill: #451a03; stroke: #f59e0b; }
+      33.4%, 99.6% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #64748b; }
+    }
+    .n1 { animation: node-v1 12s linear infinite; }
+    .n2 { animation: node-v2 12s linear infinite; }
+    .n3 { animation: node-v3 12s linear infinite; }
+    .n4 { animation: node-v4 12s linear infinite; }
+
+    /* Edge stroke, opacity and arrowhead fill animations */
+    @keyframes stroke-02 {
+      0%, 16.3%    { stroke: #f59e0b; stroke-width: 3.2; stroke-opacity: 1; }
+      16.7%, 99.6% { stroke: #22c55e; stroke-width: 3.5; stroke-opacity: 1; }
+      100%         { stroke: #f59e0b; stroke-width: 3.2; stroke-opacity: 1; }
+    }
+    @keyframes fill-02 {
+      0%, 16.3%    { fill: #f59e0b; fill-opacity: 1; }
+      16.7%, 99.6% { fill: #22c55e; fill-opacity: 1; }
+      100%         { fill: #f59e0b; fill-opacity: 1; }
+    }
+    @keyframes wtext-02 {
+      0%, 16.3%    { fill: #fde68a; }
+      16.7%, 99.6% { fill: #86efac; }
+      100%         { fill: #fde68a; }
+    }
+
+    @keyframes stroke-01 {
+      0%, 16.3%    { stroke: #f59e0b; stroke-width: 3.0; stroke-opacity: 1; }
+      16.7%, 99.6% { stroke: #475569; stroke-width: 1.5; stroke-opacity: 0.45; }
+      100%         { stroke: #f59e0b; stroke-width: 3.0; stroke-opacity: 1; }
+    }
+    @keyframes fill-01 {
+      0%, 16.3%    { fill: #f59e0b; fill-opacity: 1; }
+      16.7%, 99.6% { fill: #475569; fill-opacity: 0.45; }
+      100%         { fill: #f59e0b; fill-opacity: 1; }
+    }
+
+    @keyframes stroke-24 {
+      0%, 16.3%    { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+      16.7%, 33.0% { stroke: #f59e0b; stroke-width: 3.2; stroke-opacity: 1; }
+      33.4%, 99.6% { stroke: #22c55e; stroke-width: 3.5; stroke-opacity: 1; }
+      100%         { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+    }
+    @keyframes fill-24 {
+      0%, 16.3%    { fill: #475569; fill-opacity: 0.85; }
+      16.7%, 33.0% { fill: #f59e0b; fill-opacity: 1; }
+      33.4%, 99.6% { fill: #22c55e; fill-opacity: 1; }
+      100%         { fill: #475569; fill-opacity: 0.85; }
+    }
+    @keyframes wtext-24 {
+      0%, 16.3%    { fill: #cbd5e1; }
+      16.7%, 33.0% { fill: #fde68a; }
+      33.4%, 99.6% { fill: #86efac; }
+      100%         { fill: #cbd5e1; }
+    }
+
+    @keyframes stroke-21 {
+      0%, 16.3%    { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+      16.7%, 33.0% { stroke: #f59e0b; stroke-width: 3.2; stroke-opacity: 1; }
+      33.4%, 49.7% { stroke: #a855f7; stroke-width: 2.5; stroke-opacity: 1; }
+      50.1%, 99.6% { stroke: #22c55e; stroke-width: 3.5; stroke-opacity: 1; }
+      100%         { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+    }
+    @keyframes fill-21 {
+      0%, 16.3%    { fill: #475569; fill-opacity: 0.85; }
+      16.7%, 33.0% { fill: #f59e0b; fill-opacity: 1; }
+      33.4%, 49.7% { fill: #a855f7; fill-opacity: 1; }
+      50.1%, 99.6% { fill: #22c55e; fill-opacity: 1; }
+      100%         { fill: #475569; fill-opacity: 0.85; }
+    }
+    @keyframes wtext-21 {
+      0%, 16.3%    { fill: #cbd5e1; }
+      16.7%, 33.0% { fill: #fde68a; }
+      33.4%, 49.7% { fill: #e9d5ff; }
+      50.1%, 99.6% { fill: #86efac; }
+      100%         { fill: #cbd5e1; }
+    }
+
+    @keyframes stroke-23 {
+      0%, 16.3%    { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+      16.7%, 33.0% { stroke: #f59e0b; stroke-width: 3.0; stroke-opacity: 1; }
+      33.4%, 49.7% { stroke: #a855f7; stroke-width: 2.2; stroke-opacity: 0.9; }
+      50.1%, 99.6% { stroke: #475569; stroke-width: 1.5; stroke-opacity: 0.45; }
+      100%         { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+    }
+    @keyframes fill-23 {
+      0%, 16.3%    { fill: #475569; fill-opacity: 0.85; }
+      16.7%, 33.0% { fill: #f59e0b; fill-opacity: 1; }
+      33.4%, 49.7% { fill: #a855f7; fill-opacity: 0.9; }
+      50.1%, 99.6% { fill: #475569; fill-opacity: 0.45; }
+      100%         { fill: #475569; fill-opacity: 0.85; }
+    }
+
+    @keyframes stroke-43 {
+      0%, 33.0%    { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+      33.4%, 49.7% { stroke: #ef4444; stroke-width: 2.8; stroke-opacity: 1; }
+      50.1%, 99.6% { stroke: #475569; stroke-width: 1.5; stroke-opacity: 0.45; }
+      100%         { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+    }
+    @keyframes fill-43 {
+      0%, 33.0%    { fill: #475569; fill-opacity: 0.85; }
+      33.4%, 49.7% { fill: #ef4444; fill-opacity: 1; }
+      50.1%, 99.6% { fill: #475569; fill-opacity: 0.45; }
+      100%         { fill: #475569; fill-opacity: 0.85; }
+    }
+
+    @keyframes stroke-12 {
+      0%, 49.7%    { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+      50.1%, 66.3% { stroke: #ef4444; stroke-width: 2.6; stroke-opacity: 1; }
+      66.7%, 99.6% { stroke: #475569; stroke-width: 1.5; stroke-opacity: 0.45; }
+      100%         { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+    }
+    @keyframes fill-12 {
+      0%, 49.7%    { fill: #475569; fill-opacity: 0.85; }
+      50.1%, 66.3% { fill: #ef4444; fill-opacity: 1; }
+      66.7%, 99.6% { fill: #475569; fill-opacity: 0.45; }
+      100%         { fill: #475569; fill-opacity: 0.85; }
+    }
+
+    @keyframes stroke-13 {
+      0%, 49.7%    { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+      50.1%, 66.3% { stroke: #f59e0b; stroke-width: 3.2; stroke-opacity: 1; }
+      66.7%, 99.6% { stroke: #22c55e; stroke-width: 3.5; stroke-opacity: 1; }
+      100%         { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+    }
+    @keyframes fill-13 {
+      0%, 49.7%    { fill: #475569; fill-opacity: 0.85; }
+      50.1%, 66.3% { fill: #f59e0b; fill-opacity: 1; }
+      66.7%, 99.6% { fill: #22c55e; fill-opacity: 1; }
+      100%         { fill: #475569; fill-opacity: 0.85; }
+    }
+    @keyframes wtext-13 {
+      0%, 49.7%    { fill: #cbd5e1; }
+      50.1%, 66.3% { fill: #fde68a; }
+      66.7%, 99.6% { fill: #86efac; }
+      100%         { fill: #cbd5e1; }
+    }
+
+    @keyframes stroke-34 {
+      0%, 66.3%    { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+      66.7%, 83.0% { stroke: #ef4444; stroke-width: 2.6; stroke-opacity: 1; }
+      83.4%, 99.6% { stroke: #475569; stroke-width: 1.5; stroke-opacity: 0.45; }
+      100%         { stroke: #475569; stroke-width: 1.8; stroke-opacity: 0.85; }
+    }
+    @keyframes fill-34 {
+      0%, 66.3%    { fill: #475569; fill-opacity: 0.85; }
+      66.7%, 83.0% { fill: #ef4444; fill-opacity: 1; }
+      83.4%, 99.6% { fill: #475569; fill-opacity: 0.45; }
+      100%         { fill: #475569; fill-opacity: 0.85; }
+    }
+
+    .e02 { animation: stroke-02 12s linear infinite; }
+    .a02 { animation: fill-02   12s linear infinite; }
+    .w02 { animation: wtext-02  12s linear infinite; }
+    .e01 { animation: stroke-01 12s linear infinite; }
+    .a01 { animation: fill-01   12s linear infinite; }
+    .e24 { animation: stroke-24 12s linear infinite; }
+    .a24 { animation: fill-24   12s linear infinite; }
+    .w24 { animation: wtext-24  12s linear infinite; }
+    .e21 { animation: stroke-21 12s linear infinite; }
+    .a21 { animation: fill-21   12s linear infinite; }
+    .w21 { animation: wtext-21  12s linear infinite; }
+    .e23 { animation: stroke-23 12s linear infinite; }
+    .a23 { animation: fill-23   12s linear infinite; }
+    .e43 { animation: stroke-43 12s linear infinite; }
+    .a43 { animation: fill-43   12s linear infinite; }
+    .e12 { animation: stroke-12 12s linear infinite; }
+    .a12 { animation: fill-12   12s linear infinite; }
+    .e13 { animation: stroke-13 12s linear infinite; }
+    .a13 { animation: fill-13   12s linear infinite; }
+    .w13 { animation: wtext-13  12s linear infinite; }
+    .e34 { animation: stroke-34 12s linear infinite; }
+    .a34 { animation: fill-34   12s linear infinite; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="1" y="1" width="898" height="448" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <text x="24" y="34" font-size="16.5" font-weight="700" fill="#f8fafc">Dijkstra&#39;s Shortest Paths (Lazy Min-Heap)</text>
+  <text x="24" y="53" font-size="11.5" fill="#94a3b8">5-vertex weighted directed graph  |  source s = 0  |  non-negative weights (w &gt;= 0)</text>
+
+  <rect x="596" y="20" width="166" height="28" rx="7" fill="#0f172a" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="679" y="38" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#38bdf8">Time: O((V+E) log V)</text>
+
+  <rect x="772" y="20" width="104" height="28" rx="7" fill="#0f172a" stroke="#7e22ce" stroke-width="1.2"/>
+  <text x="824" y="38" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#c084fc">Space: O(V+E)</text>
+
+  <line x1="24" y1="65" x2="876" y2="65" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Color Legend Strip -->
+  <circle cx="32" cy="82" r="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="43" y="86" font-size="11" font-weight="600" fill="#bae6fd">Active Pop (u)</text>
+
+  <circle cx="152" cy="82" r="5" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+  <text x="163" y="86" font-size="11" font-weight="600" fill="#fde68a">Relaxing Edge / dist[]</text>
+
+  <circle cx="316" cy="82" r="5" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+  <text x="327" y="86" font-size="11" font-weight="600" fill="#bbf7d0">Settled &amp; SPT</text>
+
+  <circle cx="444" cy="82" r="5" fill="#2e1065" stroke="#a855f7" stroke-width="1.8"/>
+  <text x="455" y="86" font-size="11" font-weight="600" fill="#e9d5ff">Queued in Heap</text>
+
+  <circle cx="576" cy="82" r="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>
+  <text x="587" y="86" font-size="11" font-weight="600" fill="#fca5a5">Stale (d &gt; dist[u]) / No Relax</text>
+
+  <!-- Main Stage Left Card: Weighted Directed Graph -->
+  <rect x="24" y="100" width="476" height="270" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="40" y="121" font-size="10.5" font-weight="700" fill="#94a3b8" letter-spacing="0.8">WEIGHTED DIRECTED GRAPH</text>
+  <text x="484" y="121" text-anchor="end" font-size="10.5" fill="#64748b">SPT edges lock green</text>
+  <line x1="36" y1="129" x2="488" y2="129" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Directed Edges (Shaft + Arrowhead Polygon) -->
+  <!-- 0 -> 1 (w=10) -->
+  <line x1="108" y1="240" x2="218.2" y2="188" class="e01" fill="none"/>
+  <polygon points="224.5,185 215.4,184.3 219.2,192.5" class="a01"/>
+
+  <!-- 0 -> 2 (w=3) -->
+  <line x1="108" y1="260" x2="218.2" y2="312" class="e02" fill="none"/>
+  <polygon points="224.5,315 215.4,315.7 219.2,307.5" class="a02"/>
+
+  <!-- 2 -> 1 (w=4, curved left) -->
+  <path d="M 237 304 Q 206 250 233 203.2" class="e21" fill="none"/>
+  <polygon points="236,198 228.1,202.7 235.9,207.2" class="a21"/>
+
+  <!-- 1 -> 2 (w=1, curved right) -->
+  <path d="M 259 196 Q 290 250 263 296.8" class="e12" fill="none"/>
+  <polygon points="260,302 260.1,292.8 267.9,297.3" class="a12"/>
+
+  <!-- 2 -> 3 (w=8) -->
+  <line x1="266.3" y1="310.5" x2="402.8" y2="195.3" class="e23" fill="none"/>
+  <polygon points="408.1,190.8 399.1,192.6 404.9,199.4" class="a23"/>
+
+  <!-- 1 -> 3 (w=2) -->
+  <line x1="272" y1="174" x2="395" y2="174" class="e13" fill="none"/>
+  <polygon points="402,174 394,169.5 394,178.5" class="a13"/>
+
+  <!-- 2 -> 4 (w=2) -->
+  <line x1="272" y1="326" x2="395" y2="326" class="e24" fill="none"/>
+  <polygon points="402,326 394,321.5 394,330.5" class="a24"/>
+
+  <!-- 4 -> 3 (w=9, curved left) -->
+  <path d="M 417 304 Q 386 250 413 203.2" class="e43" fill="none"/>
+  <polygon points="416,198 408.1,202.7 415.9,207.2" class="a43"/>
+
+  <!-- 3 -> 4 (w=7, curved right) -->
+  <path d="M 439 196 Q 470 250 443 296.8" class="e34" fill="none"/>
+  <polygon points="440,302 440.1,292.8 447.9,297.3" class="a34"/>
+
+  <!-- Edge Weight Pills -->
+  <g class="mono" font-size="10.5" font-weight="700" text-anchor="middle">
+    <!-- 0 -> 1: 10 -->
+    <rect x="147" y="193" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="157" y="204.5" fill="#cbd5e1">10</text>
+    <!-- 0 -> 2: 3 -->
+    <rect x="147" y="291" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="157" y="302.5" class="w02">3</text>
+    <!-- 2 -> 1: 4 -->
+    <rect x="194" y="242" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="204" y="253.5" class="w21">4</text>
+    <!-- 1 -> 2: 1 -->
+    <rect x="281" y="224" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="291" y="235.5" fill="#cbd5e1">1</text>
+    <!-- 2 -> 3: 8 -->
+    <rect x="336" y="253" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="346" y="264.5" fill="#cbd5e1">8</text>
+    <!-- 1 -> 3: 2 -->
+    <rect x="328" y="149" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="338" y="160.5" class="w13">2</text>
+    <!-- 2 -> 4: 2 -->
+    <rect x="328" y="336" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="338" y="347.5" class="w24">2</text>
+    <!-- 4 -> 3: 9 -->
+    <rect x="374" y="246" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="384" y="257.5" fill="#cbd5e1">9</text>
+    <!-- 3 -> 4: 7 -->
+    <rect x="462" y="242" width="20" height="16" rx="4" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+    <text x="472" y="253.5" fill="#cbd5e1">7</text>
+  </g>
+
+  <!-- Active Popped Node Spotlight Ring -->
+  <g class="active-ring">
+    <circle cx="0" cy="0" r="30" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>
+  </g>
+
+  <!-- Graph Vertices (v0..v4) with Live Distance Readout -->
+  <!-- v0 (86, 250) -->
+  <circle cx="86" cy="250" r="24" fill="#14532d" stroke="#22c55e" stroke-width="2.5"/>
+  <text x="86" y="245" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">0</text>
+  <line x1="72" y1="251" x2="100" y2="251" stroke="#475569" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="86" y="264" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#86efac">d=0</text>
+
+  <!-- v1 (248, 174) -->
+  <circle cx="248" cy="174" r="24" class="n1" stroke-width="2.5"/>
+  <text x="248" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">1</text>
+  <line x1="234" y1="175" x2="262" y2="175" stroke="#475569" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="248" y="188" text-anchor="middle" class="mono p1" font-size="10.5" font-weight="700" fill="#fde68a">d=10</text>
+  <text x="248" y="188" text-anchor="middle" class="mono p2-6" font-size="10.5" font-weight="700" fill="#f8fafc">d=7</text>
+
+  <!-- v2 (248, 326) -->
+  <circle cx="248" cy="326" r="24" class="n2" stroke-width="2.5"/>
+  <text x="248" y="321" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">2</text>
+  <line x1="234" y1="327" x2="262" y2="327" stroke="#475569" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="248" y="340" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#f8fafc">d=3</text>
+
+  <!-- v3 (428, 174) -->
+  <circle cx="428" cy="174" r="24" class="n3" stroke-width="2.5"/>
+  <text x="428" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">3</text>
+  <line x1="414" y1="175" x2="442" y2="175" stroke="#475569" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="428" y="188" text-anchor="middle" class="mono p1" font-size="10.5" font-weight="700" fill="#94a3b8">d=∞</text>
+  <text x="428" y="188" text-anchor="middle" class="mono p2-3" font-size="10.5" font-weight="700" fill="#fde68a">d=11</text>
+  <text x="428" y="188" text-anchor="middle" class="mono p4-6" font-size="10.5" font-weight="700" fill="#f8fafc">d=9</text>
+
+  <!-- v4 (428, 326) -->
+  <circle cx="428" cy="326" r="24" class="n4" stroke-width="2.5"/>
+  <text x="428" y="321" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">4</text>
+  <line x1="414" y1="327" x2="442" y2="327" stroke="#475569" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="428" y="340" text-anchor="middle" class="mono p1" font-size="10.5" font-weight="700" fill="#94a3b8">d=∞</text>
+  <text x="428" y="340" text-anchor="middle" class="mono p2-6" font-size="10.5" font-weight="700" fill="#f8fafc">d=5</text>
+
+  <!-- Right Panel Top Card: Min-Heap (Priority Queue) -->
+  <rect x="514" y="100" width="362" height="148" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="528" y="121" font-size="10.5" font-weight="700" fill="#94a3b8" letter-spacing="0.8">MIN-HEAP (PRIORITY QUEUE)</text>
+  <text x="862" y="121" text-anchor="end" class="mono" font-size="10.5" fill="#64748b">Key: (dist, vertex)</text>
+  <line x1="526" y1="129" x2="864" y2="129" stroke="#1e293b" stroke-width="1"/>
+
+  <text x="528" y="162" class="mono" font-size="10.5" font-weight="700" fill="#94a3b8">POP:</text>
+  <text x="528" y="213" class="mono" font-size="10.5" font-weight="700" fill="#94a3b8">PQ:</text>
+
+  <!-- Heap Step 1 -->
+  <g class="p1">
+    <rect x="568" y="140" width="294" height="34" rx="7" fill="#082f49" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="580" y="161" class="mono" font-size="11.5" font-weight="700" fill="#38bdf8">(0, u=0)</text>
+    <text x="850" y="161" text-anchor="end" font-size="11" font-weight="600" fill="#e0f2fe">SETTLE 0  |  push (3,2), (10,1)</text>
+
+    <rect x="568" y="186" width="70" height="44" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="603" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#f8fafc">(3, 2)</text>
+    <text x="603" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#38bdf8">MIN TOP</text>
+
+    <rect x="644" y="186" width="70" height="44" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="679" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#f8fafc">(10, 1)</text>
+    <text x="679" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d8b4fe">NEW</text>
+  </g>
+
+  <!-- Heap Step 2 -->
+  <g class="p2">
+    <rect x="568" y="140" width="294" height="34" rx="7" fill="#082f49" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="580" y="161" class="mono" font-size="11.5" font-weight="700" fill="#38bdf8">(3, u=2)</text>
+    <text x="850" y="161" text-anchor="end" font-size="11" font-weight="600" fill="#e0f2fe">SETTLE 2  |  relax 4, 1, 3</text>
+
+    <rect x="568" y="186" width="68" height="44" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="602" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#f8fafc">(5, 4)</text>
+    <text x="602" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#38bdf8">MIN TOP</text>
+
+    <rect x="642" y="186" width="68" height="44" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="676" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#f8fafc">(7, 1)</text>
+    <text x="676" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d8b4fe">NEW</text>
+
+    <rect x="716" y="186" width="70" height="44" rx="7" fill="#1e293b" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="751" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#94a3b8">(10, 1)</text>
+    <line x1="726" y1="200" x2="776" y2="200" stroke="#ef4444" stroke-width="2"/>
+    <text x="751" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fca5a5">STALE</text>
+
+    <rect x="792" y="186" width="70" height="44" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="827" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#f8fafc">(11, 3)</text>
+    <text x="827" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d8b4fe">NEW</text>
+  </g>
+
+  <!-- Heap Step 3 -->
+  <g class="p3">
+    <rect x="568" y="140" width="294" height="34" rx="7" fill="#082f49" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="580" y="161" class="mono" font-size="11.5" font-weight="700" fill="#38bdf8">(5, u=4)</text>
+    <text x="850" y="161" text-anchor="end" font-size="11" font-weight="600" fill="#e0f2fe">SETTLE 4  |  4→3: 14 &gt;= 11</text>
+
+    <rect x="568" y="186" width="70" height="44" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="603" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#f8fafc">(7, 1)</text>
+    <text x="603" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#38bdf8">MIN TOP</text>
+
+    <rect x="644" y="186" width="70" height="44" rx="7" fill="#1e293b" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="679" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#94a3b8">(10, 1)</text>
+    <line x1="654" y1="200" x2="704" y2="200" stroke="#ef4444" stroke-width="2"/>
+    <text x="679" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fca5a5">STALE</text>
+
+    <rect x="720" y="186" width="70" height="44" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="755" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#f8fafc">(11, 3)</text>
+    <text x="755" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e9d5ff">QUEUED</text>
+  </g>
+
+  <!-- Heap Step 4 -->
+  <g class="p4">
+    <rect x="568" y="140" width="294" height="34" rx="7" fill="#082f49" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="580" y="161" class="mono" font-size="11.5" font-weight="700" fill="#38bdf8">(7, u=1)</text>
+    <text x="850" y="161" text-anchor="end" font-size="11" font-weight="600" fill="#e0f2fe">SETTLE 1  |  relax 1→3 (9)</text>
+
+    <rect x="568" y="186" width="70" height="44" rx="7" fill="#2e1065" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="603" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#f8fafc">(9, 3)</text>
+    <text x="603" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#38bdf8">MIN TOP</text>
+
+    <rect x="644" y="186" width="70" height="44" rx="7" fill="#1e293b" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="679" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#94a3b8">(10, 1)</text>
+    <line x1="654" y1="200" x2="704" y2="200" stroke="#ef4444" stroke-width="2"/>
+    <text x="679" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fca5a5">STALE</text>
+
+    <rect x="720" y="186" width="70" height="44" rx="7" fill="#1e293b" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="755" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#94a3b8">(11, 3)</text>
+    <line x1="730" y1="200" x2="780" y2="200" stroke="#ef4444" stroke-width="2"/>
+    <text x="755" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fca5a5">STALE</text>
+  </g>
+
+  <!-- Heap Step 5 -->
+  <g class="p5">
+    <rect x="568" y="140" width="294" height="34" rx="7" fill="#082f49" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="580" y="161" class="mono" font-size="11.5" font-weight="700" fill="#38bdf8">(9, u=3)</text>
+    <text x="850" y="161" text-anchor="end" font-size="11" font-weight="600" fill="#e0f2fe">SETTLE 3  |  all 5 settled!</text>
+
+    <rect x="568" y="186" width="76" height="44" rx="7" fill="#1e293b" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="606" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#94a3b8">(10, 1)</text>
+    <line x1="581" y1="200" x2="631" y2="200" stroke="#ef4444" stroke-width="2"/>
+    <text x="606" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fca5a5">STALE TOP</text>
+
+    <rect x="652" y="186" width="76" height="44" rx="7" fill="#1e293b" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="690" y="204" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#94a3b8">(11, 3)</text>
+    <line x1="665" y1="200" x2="715" y2="200" stroke="#ef4444" stroke-width="2"/>
+    <text x="690" y="221" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fca5a5">STALE</text>
+  </g>
+
+  <!-- Heap Step 6 (Stale Pop & Crossed Out) -->
+  <g class="p6">
+    <rect x="568" y="140" width="294" height="34" rx="7" fill="#450a0a" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="578" y="161" class="mono" font-size="11" font-weight="700" fill="#cbd5e1">(10,1)</text>
+    <line x1="576" y1="157" x2="618" y2="157" stroke="#ef4444" stroke-width="2.2"/>
+    <text x="626" y="161" class="mono" font-size="11" font-weight="700" fill="#cbd5e1">(11,3)</text>
+    <line x1="624" y1="157" x2="666" y2="157" stroke="#ef4444" stroke-width="2.2"/>
+    <text x="852" y="161" text-anchor="end" font-size="11" font-weight="700" fill="#fca5a5">d &gt; dist[u] → SKIP STALE</text>
+
+    <rect x="568" y="186" width="294" height="44" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.4"/>
+    <text x="715" y="213" text-anchor="middle" font-size="12" font-weight="700" fill="#86efac">HEAP EMPTY — Shortest-Path Tree Complete</text>
+  </g>
+
+  <!-- Right Panel Bottom Card: dist[] & parent[] Array -->
+  <rect x="514" y="258" width="362" height="112" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="528" y="278" font-size="10.5" font-weight="700" fill="#94a3b8" letter-spacing="0.8">ARRAY STATE: dist[v] &amp; parent[v]</text>
+
+  <!-- Row Labels -->
+  <text x="528" y="299" class="mono" font-size="10.5" font-weight="700" fill="#64748b">v</text>
+  <text x="528" y="324" class="mono" font-size="11" font-weight="700" fill="#cbd5e1">dist</text>
+  <text x="528" y="351" class="mono" font-size="11" font-weight="700" fill="#94a3b8">prev</text>
+
+  <!-- Column Headers: v = 0, 1, 2, 3, 4 -->
+  <g class="mono" font-size="11" font-weight="700" fill="#94a3b8" text-anchor="middle">
+    <text x="601" y="299">0</text>
+    <text x="659" y="299">1</text>
+    <text x="717" y="299">2</text>
+    <text x="775" y="299">3</text>
+    <text x="833" y="299">4</text>
+  </g>
+
+  <!-- dist[v] Cells -->
+  <!-- v=0 -->
+  <rect x="574" y="308" width="54" height="24" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="601" y="324" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#86efac">0</text>
+
+  <!-- v=1 -->
+  <rect x="632" y="308" width="54" height="24" rx="5" class="n1" stroke-width="1.5"/>
+  <text x="659" y="324" text-anchor="middle" class="mono p1" font-size="12" font-weight="700" fill="#fde68a">10</text>
+  <text x="659" y="324" text-anchor="middle" class="mono p2-6" font-size="12" font-weight="700" fill="#f8fafc">7</text>
+
+  <!-- v=2 -->
+  <rect x="690" y="308" width="54" height="24" rx="5" class="n2" stroke-width="1.5"/>
+  <text x="717" y="324" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#f8fafc">3</text>
+
+  <!-- v=3 -->
+  <rect x="748" y="308" width="54" height="24" rx="5" class="n3" stroke-width="1.5"/>
+  <text x="775" y="324" text-anchor="middle" class="mono p1" font-size="12" font-weight="700" fill="#94a3b8">∞</text>
+  <text x="775" y="324" text-anchor="middle" class="mono p2-3" font-size="12" font-weight="700" fill="#fde68a">11</text>
+  <text x="775" y="324" text-anchor="middle" class="mono p4-6" font-size="12" font-weight="700" fill="#f8fafc">9</text>
+
+  <!-- v=4 -->
+  <rect x="806" y="308" width="54" height="24" rx="5" class="n4" stroke-width="1.5"/>
+  <text x="833" y="324" text-anchor="middle" class="mono p1" font-size="12" font-weight="700" fill="#94a3b8">∞</text>
+  <text x="833" y="324" text-anchor="middle" class="mono p2-6" font-size="12" font-weight="700" fill="#f8fafc">5</text>
+
+  <!-- parent[v] Cells -->
+  <rect x="574" y="336" width="54" height="22" rx="5" fill="#111827" stroke="#1e293b" stroke-width="1"/>
+  <text x="601" y="351" text-anchor="middle" class="mono" font-size="11" fill="#64748b">-</text>
+
+  <rect x="632" y="336" width="54" height="22" rx="5" fill="#111827" stroke="#1e293b" stroke-width="1"/>
+  <text x="659" y="351" text-anchor="middle" class="mono p1" font-size="11" fill="#fde68a">0</text>
+  <text x="659" y="351" text-anchor="middle" class="mono p2-6" font-size="11" fill="#cbd5e1">2</text>
+
+  <rect x="690" y="336" width="54" height="22" rx="5" fill="#111827" stroke="#1e293b" stroke-width="1"/>
+  <text x="717" y="351" text-anchor="middle" class="mono" font-size="11" fill="#cbd5e1">0</text>
+
+  <rect x="748" y="336" width="54" height="22" rx="5" fill="#111827" stroke="#1e293b" stroke-width="1"/>
+  <text x="775" y="351" text-anchor="middle" class="mono p1" font-size="11" fill="#64748b">-</text>
+  <text x="775" y="351" text-anchor="middle" class="mono p2-3" font-size="11" fill="#fde68a">2</text>
+  <text x="775" y="351" text-anchor="middle" class="mono p4-6" font-size="11" fill="#cbd5e1">1</text>
+
+  <rect x="806" y="336" width="54" height="22" rx="5" fill="#111827" stroke="#1e293b" stroke-width="1"/>
+  <text x="833" y="351" text-anchor="middle" class="mono p1" font-size="11" fill="#64748b">-</text>
+  <text x="833" y="351" text-anchor="middle" class="mono p2-6" font-size="11" fill="#cbd5e1">2</text>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="24" y="380" width="852" height="58" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Step Pill -->
+  <rect x="36" y="389" width="82" height="24" rx="6" fill="#082f49" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="77" y="405" text-anchor="middle" class="mono p1" font-size="11.5" font-weight="700" fill="#38bdf8">Step 1/6</text>
+  <text x="77" y="405" text-anchor="middle" class="mono p2" font-size="11.5" font-weight="700" fill="#38bdf8">Step 2/6</text>
+  <text x="77" y="405" text-anchor="middle" class="mono p3" font-size="11.5" font-weight="700" fill="#38bdf8">Step 3/6</text>
+  <text x="77" y="405" text-anchor="middle" class="mono p4" font-size="11.5" font-weight="700" fill="#38bdf8">Step 4/6</text>
+  <text x="77" y="405" text-anchor="middle" class="mono p5" font-size="11.5" font-weight="700" fill="#38bdf8">Step 5/6</text>
+  <text x="77" y="405" text-anchor="middle" class="mono p6" font-size="11.5" font-weight="700" fill="#4ade80">Step 6/6</text>
+
+  <!-- Step Captions (strictly non-overlapping phases) -->
+  <text x="132" y="405" class="p1" font-size="12" fill="#e2e8f0">Pop min (0, u=0): settle 0, then relax outgoing edges 0→1 (dist[1]=10) and 0→2 (dist[2]=3).</text>
+  <text x="132" y="405" class="p2" font-size="12" fill="#e2e8f0">Pop (3, u=2): lock 0→2, settle 2, relax 2→1 (7), 2→4 (5), 2→3 (11); (10,1) becomes stale.</text>
+  <text x="132" y="405" class="p3" font-size="12" fill="#e2e8f0">Pop (5, u=4): lock 2→4, settle 4; edge 4→3 gives 5+9 = 14 &gt;= 11, so no relaxation occurs.</text>
+  <text x="132" y="405" class="p4" font-size="12" fill="#e2e8f0">Pop (7, u=1): lock 2→1, settle 1; relax 1→3 (9), pushing (9,3); (11,3) becomes stale.</text>
+  <text x="132" y="405" class="p5" font-size="12" fill="#e2e8f0">Pop (9, u=3): lock 1→3, settle 3 (path 0→2→1→3 = 9); edge 3→4 (16 &gt;= 5) is ignored.</text>
+  <text x="132" y="405" class="p6" font-size="12" fill="#86efac">Pop (10,1) &amp; (11,3): d &gt; dist[u] check fails, so stale entries are skipped. SPT complete!</text>
+
+  <!-- Progress Track & Animated Fill -->
+  <rect x="36" y="423" width="828" height="6" rx="3" fill="#1e293b"/>
+  <g transform="translate(36, 423)">
+    <rect x="0" y="0" width="828" height="6" rx="3" fill="#38bdf8" class="progress-bar"/>
+  </g>
+  <!-- Step boundary dividers -->
+  <line x1="174" y1="422" x2="174" y2="430" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="312" y1="422" x2="312" y2="430" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="450" y1="422" x2="450" y2="430" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="588" y1="422" x2="588" y2="430" stroke="#0b1120" stroke-width="1.5"/>
+  <line x1="726" y1="422" x2="726" y2="430" stroke="#0b1120" stroke-width="1.5"/>
+</svg>

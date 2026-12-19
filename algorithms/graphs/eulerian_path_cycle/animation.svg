@@ -1,0 +1,552 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Hierholzer algorithm animation on an undirected graph showing main loop walk, dead-end backtrack, side detour splice, stack unwind, and final reversed Eulerian circuit">
+  <defs>
+    <linearGradient id="progGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="40%" stop-color="#ef4444"/>
+      <stop offset="65%" stop-color="#f59e0b"/>
+      <stop offset="82%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 16px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 11.5px; fill: #94a3b8; }
+    .panel-hdr { font-size: 12.5px; font-weight: 700; fill: #cbd5e1; }
+    .card-hdr { font-size: 10px; font-weight: 700; letter-spacing: 0.4px; }
+    .node-lbl { font-size: 15px; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .deg-lbl { font-size: 10.5px; font-weight: 600; fill: #94a3b8; }
+    .legend-txt { font-size: 11px; fill: #cbd5e1; }
+    .chip-txt { font-size: 10.5px; font-weight: 700; text-anchor: middle; }
+    .stk-txt { font-size: 11.5px; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .narr-txt { font-size: 12px; font-weight: 600; fill: #e2e8f0; }
+    .pill-txt { font-size: 11px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+    .badge-num { font-size: 11px; font-weight: 700; fill: #f0fdf4; text-anchor: middle; }
+
+    /* Non-overlapping 6-phase visibility windows (12s loop) */
+    @keyframes kStep1 {
+      0%, 15.4% { opacity: 1; }
+      15.9%, 99.4% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes kStep2 {
+      0%, 15.9% { opacity: 0; }
+      16.4%, 33.4% { opacity: 1; }
+      33.9%, 100% { opacity: 0; }
+    }
+    @keyframes kStep3 {
+      0%, 33.9% { opacity: 0; }
+      34.4%, 51.4% { opacity: 1; }
+      51.9%, 100% { opacity: 0; }
+    }
+    @keyframes kStep4 {
+      0%, 51.9% { opacity: 0; }
+      52.4%, 69.4% { opacity: 1; }
+      69.9%, 100% { opacity: 0; }
+    }
+    @keyframes kStep5 {
+      0%, 69.9% { opacity: 0; }
+      70.4%, 84.4% { opacity: 1; }
+      84.9%, 100% { opacity: 0; }
+    }
+    @keyframes kStep6 {
+      0%, 84.9% { opacity: 0; }
+      85.4%, 99.4% { opacity: 1; }
+      99.9%, 100% { opacity: 0; }
+    }
+    @keyframes kStep12 {
+      0%, 33.4% { opacity: 1; }
+      33.9%, 99.4% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes kStep34 {
+      0%, 33.9% { opacity: 0; }
+      34.4%, 69.4% { opacity: 1; }
+      69.9%, 100% { opacity: 0; }
+    }
+    @keyframes kStep1to5 {
+      0%, 84.4% { opacity: 1; }
+      84.9%, 99.4% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    .s1 { animation: kStep1 12s linear infinite; }
+    .s2 { animation: kStep2 12s linear infinite; }
+    .s3 { animation: kStep3 12s linear infinite; }
+    .s4 { animation: kStep4 12s linear infinite; }
+    .s5 { animation: kStep5 12s linear infinite; }
+    .s6 { animation: kStep6 12s linear infinite; }
+    .s12 { animation: kStep12 12s linear infinite; }
+    .s34 { animation: kStep34 12s linear infinite; }
+    .s1to5 { animation: kStep1to5 12s linear infinite; }
+
+    /* Walker token traveling along nodes */
+    @keyframes kWalker {
+      0%, 15%   { transform: translate(96px, 195px); stroke: #38bdf8; }
+      21%       { transform: translate(226px, 250px); stroke: #38bdf8; }
+      27%       { transform: translate(96px, 305px); stroke: #38bdf8; }
+      33%, 34%  { transform: translate(96px, 195px); stroke: #38bdf8; }
+      35%, 41%  { transform: translate(96px, 195px); stroke: #ef4444; }
+      45%       { transform: translate(96px, 305px); stroke: #ef4444; }
+      50%, 52%  { transform: translate(226px, 250px); stroke: #f59e0b; }
+      58%       { transform: translate(378px, 185px); stroke: #f59e0b; }
+      64%       { transform: translate(378px, 315px); stroke: #f59e0b; }
+      70%, 72%  { transform: translate(226px, 250px); stroke: #f59e0b; }
+      75%       { transform: translate(378px, 315px); stroke: #a855f7; }
+      78%       { transform: translate(378px, 185px); stroke: #a855f7; }
+      81%       { transform: translate(226px, 250px); stroke: #a855f7; }
+      84%       { transform: translate(96px, 195px); stroke: #a855f7; }
+      86%, 99%  { transform: translate(96px, 195px); stroke: #22c55e; }
+      100%      { transform: translate(96px, 195px); stroke: #38bdf8; }
+    }
+    .walker { animation: kWalker 12s linear infinite; }
+
+    /* Node state transitions */
+    @keyframes kNode0 {
+      0%, 33%      { fill: #1e3a5f; stroke: #38bdf8; }
+      34%, 42%     { fill: #450a0a; stroke: #ef4444; }
+      43%, 81%     { fill: #1e293b; stroke: #64748b; }
+      82%, 85%     { fill: #3b0764; stroke: #a855f7; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e3a5f; stroke: #38bdf8; }
+    }
+    @keyframes kNode1 {
+      0%, 19%      { fill: #1e293b; stroke: #475569; }
+      20%, 46%     { fill: #1e3a5f; stroke: #38bdf8; }
+      47%, 70%     { fill: #451a03; stroke: #f59e0b; }
+      71%, 85%     { fill: #3b0764; stroke: #a855f7; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes kNode2 {
+      0%, 25%      { fill: #1e293b; stroke: #475569; }
+      26%, 40%     { fill: #1e3a5f; stroke: #38bdf8; }
+      41%, 46%     { fill: #450a0a; stroke: #ef4444; }
+      47%, 85%     { fill: #2e1065; stroke: #a855f7; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes kNode3 {
+      0%, 55%      { fill: #1e293b; stroke: #475569; }
+      56%, 73%     { fill: #451a03; stroke: #f59e0b; }
+      74%, 85%     { fill: #3b0764; stroke: #a855f7; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes kNode4 {
+      0%, 61%      { fill: #1e293b; stroke: #475569; }
+      62%, 73%     { fill: #451a03; stroke: #f59e0b; }
+      74%, 85%     { fill: #3b0764; stroke: #a855f7; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    .n0 { animation: kNode0 12s linear infinite; }
+    .n1 { animation: kNode1 12s linear infinite; }
+    .n2 { animation: kNode2 12s linear infinite; }
+    .n3 { animation: kNode3 12s linear infinite; }
+    .n4 { animation: kNode4 12s linear infinite; }
+
+    /* Edge color overlays */
+    @keyframes kE01 {
+      0%, 15.5%    { stroke-opacity: 0; }
+      16.5%, 22%   { stroke: #38bdf8; stroke-opacity: 1; stroke-width: 5; }
+      23%, 84.5%   { stroke: #0ea5e9; stroke-opacity: 0.45; stroke-width: 3.5; }
+      85.5%, 99.4% { stroke: #22c55e; stroke-opacity: 1; stroke-width: 4.5; }
+      100%         { stroke-opacity: 0; }
+    }
+    @keyframes kE12 {
+      0%, 21.5%    { stroke-opacity: 0; }
+      22.5%, 28%   { stroke: #38bdf8; stroke-opacity: 1; stroke-width: 5; }
+      29%, 84.5%   { stroke: #0ea5e9; stroke-opacity: 0.45; stroke-width: 3.5; }
+      85.5%, 99.4% { stroke: #22c55e; stroke-opacity: 1; stroke-width: 4.5; }
+      100%         { stroke-opacity: 0; }
+    }
+    @keyframes kE20 {
+      0%, 27.5%    { stroke-opacity: 0; }
+      28.5%, 34%   { stroke: #38bdf8; stroke-opacity: 1; stroke-width: 5; }
+      35%, 84.5%   { stroke: #0ea5e9; stroke-opacity: 0.45; stroke-width: 3.5; }
+      85.5%, 99.4% { stroke: #22c55e; stroke-opacity: 1; stroke-width: 4.5; }
+      100%         { stroke-opacity: 0; }
+    }
+    @keyframes kE13 {
+      0%, 51.5%    { stroke-opacity: 0; }
+      52.5%, 59%   { stroke: #f59e0b; stroke-opacity: 1; stroke-width: 5; }
+      60%, 84.5%   { stroke: #f59e0b; stroke-opacity: 0.5; stroke-width: 3.5; }
+      85.5%, 99.4% { stroke: #22c55e; stroke-opacity: 1; stroke-width: 4.5; }
+      100%         { stroke-opacity: 0; }
+    }
+    @keyframes kE34 {
+      0%, 57.5%    { stroke-opacity: 0; }
+      58.5%, 65%   { stroke: #f59e0b; stroke-opacity: 1; stroke-width: 5; }
+      66%, 84.5%   { stroke: #f59e0b; stroke-opacity: 0.5; stroke-width: 3.5; }
+      85.5%, 99.4% { stroke: #22c55e; stroke-opacity: 1; stroke-width: 4.5; }
+      100%         { stroke-opacity: 0; }
+    }
+    @keyframes kE41 {
+      0%, 63.5%    { stroke-opacity: 0; }
+      64.5%, 71%   { stroke: #f59e0b; stroke-opacity: 1; stroke-width: 5; }
+      72%, 84.5%   { stroke: #f59e0b; stroke-opacity: 0.5; stroke-width: 3.5; }
+      85.5%, 99.4% { stroke: #22c55e; stroke-opacity: 1; stroke-width: 4.5; }
+      100%         { stroke-opacity: 0; }
+    }
+    .eo01 { animation: kE01 12s linear infinite; }
+    .eo12 { animation: kE12 12s linear infinite; }
+    .eo20 { animation: kE20 12s linear infinite; }
+    .eo13 { animation: kE13 12s linear infinite; }
+    .eo34 { animation: kE34 12s linear infinite; }
+    .eo41 { animation: kE41 12s linear infinite; }
+
+    /* Cross-off marks when edges are consumed (hidden at Step 6 when numbered badges appear) */
+    @keyframes kMark01 { 0%, 20.5% { opacity: 0; } 21.5%, 84.4% { opacity: 1; } 84.9%, 100% { opacity: 0; } }
+    @keyframes kMark12 { 0%, 26.5% { opacity: 0; } 27.5%, 84.4% { opacity: 1; } 84.9%, 100% { opacity: 0; } }
+    @keyframes kMark20 { 0%, 32.5% { opacity: 0; } 33.5%, 84.4% { opacity: 1; } 84.9%, 100% { opacity: 0; } }
+    @keyframes kMark13 { 0%, 57.5% { opacity: 0; } 58.5%, 84.4% { opacity: 1; } 84.9%, 100% { opacity: 0; } }
+    @keyframes kMark34 { 0%, 63.5% { opacity: 0; } 64.5%, 84.4% { opacity: 1; } 84.9%, 100% { opacity: 0; } }
+    @keyframes kMark41 { 0%, 69.5% { opacity: 0; } 70.5%, 84.4% { opacity: 1; } 84.9%, 100% { opacity: 0; } }
+    .m01 { animation: kMark01 12s linear infinite; }
+    .m12 { animation: kMark12 12s linear infinite; }
+    .m20 { animation: kMark20 12s linear infinite; }
+    .m13 { animation: kMark13 12s linear infinite; }
+    .m34 { animation: kMark34 12s linear infinite; }
+    .m41 { animation: kMark41 12s linear infinite; }
+
+    /* Unused-edge chip state animations */
+    @keyframes kChipMain1 {
+      0%, 15.5%    { fill: #1e293b; stroke: #475569; }
+      16.5%, 21%   { fill: #0c4a6e; stroke: #38bdf8; }
+      22%, 84.5%   { fill: #0f172a; stroke: #334155; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes kChipMain2 {
+      0%, 21.5%    { fill: #1e293b; stroke: #475569; }
+      22.5%, 27%   { fill: #0c4a6e; stroke: #38bdf8; }
+      28%, 84.5%   { fill: #0f172a; stroke: #334155; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes kChipMain3 {
+      0%, 27.5%    { fill: #1e293b; stroke: #475569; }
+      28.5%, 33%   { fill: #0c4a6e; stroke: #38bdf8; }
+      34%, 84.5%   { fill: #0f172a; stroke: #334155; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes kChipDet1 {
+      0%, 51.5%    { fill: #1e293b; stroke: #475569; }
+      52.5%, 58%   { fill: #451a03; stroke: #f59e0b; }
+      59%, 84.5%   { fill: #0f172a; stroke: #334155; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes kChipDet2 {
+      0%, 57.5%    { fill: #1e293b; stroke: #475569; }
+      58.5%, 64%   { fill: #451a03; stroke: #f59e0b; }
+      65%, 84.5%   { fill: #0f172a; stroke: #334155; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes kChipDet3 {
+      0%, 63.5%    { fill: #1e293b; stroke: #475569; }
+      64.5%, 70%   { fill: #451a03; stroke: #f59e0b; }
+      71%, 84.5%   { fill: #0f172a; stroke: #334155; }
+      85.5%, 99.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    .c01 { animation: kChipMain1 12s linear infinite; }
+    .c12 { animation: kChipMain2 12s linear infinite; }
+    .c20 { animation: kChipMain3 12s linear infinite; }
+    .c13 { animation: kChipDet1 12s linear infinite; }
+    .c34 { animation: kChipDet2 12s linear infinite; }
+    .c41 { animation: kChipDet3 12s linear infinite; }
+
+    @keyframes kChipTxtM1 { 0%, 21% { fill: #e2e8f0; } 22%, 84.5% { fill: #64748b; } 85.5%, 99.4% { fill: #dcfce7; } 100% { fill: #e2e8f0; } }
+    @keyframes kChipTxtM2 { 0%, 27% { fill: #e2e8f0; } 28%, 84.5% { fill: #64748b; } 85.5%, 99.4% { fill: #dcfce7; } 100% { fill: #e2e8f0; } }
+    @keyframes kChipTxtM3 { 0%, 33% { fill: #e2e8f0; } 34%, 84.5% { fill: #64748b; } 85.5%, 99.4% { fill: #dcfce7; } 100% { fill: #e2e8f0; } }
+    @keyframes kChipTxtD1 { 0%, 58% { fill: #e2e8f0; } 59%, 84.5% { fill: #64748b; } 85.5%, 99.4% { fill: #dcfce7; } 100% { fill: #e2e8f0; } }
+    @keyframes kChipTxtD2 { 0%, 64% { fill: #e2e8f0; } 65%, 84.5% { fill: #64748b; } 85.5%, 99.4% { fill: #dcfce7; } 100% { fill: #e2e8f0; } }
+    @keyframes kChipTxtD3 { 0%, 70% { fill: #e2e8f0; } 71%, 84.5% { fill: #64748b; } 85.5%, 99.4% { fill: #dcfce7; } 100% { fill: #e2e8f0; } }
+    .ct01 { animation: kChipTxtM1 12s linear infinite; }
+    .ct12 { animation: kChipTxtM2 12s linear infinite; }
+    .ct20 { animation: kChipTxtM3 12s linear infinite; }
+    .ct13 { animation: kChipTxtD1 12s linear infinite; }
+    .ct34 { animation: kChipTxtD2 12s linear infinite; }
+    .ct41 { animation: kChipTxtD3 12s linear infinite; }
+
+    /* Progress bar fill */
+    @keyframes kProgress {
+      0%   { transform: scaleX(0.02); }
+      100% { transform: scaleX(1); }
+    }
+    .prog-fill { transform-origin: 0px 0px; animation: kProgress 12s linear infinite; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="1" y="1" width="898" height="438" rx="14" fill="#0b1120" stroke="#334155" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <rect x="18" y="14" width="864" height="50" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <text x="34" y="36" class="title">Hierholzer&apos;s Algorithm: Eulerian Circuit Splicing</text>
+  <text x="34" y="54" class="sub">Undirected Graph (V = 5, E = 6, even degrees) | Main Loop + Side Detour Loop</text>
+  <rect x="720" y="25" width="148" height="28" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.5"/>
+  <text x="794" y="43" class="mono" font-size="11.5" font-weight="700" fill="#38bdf8" text-anchor="middle">Time / Space: O(V + E)</text>
+
+  <!-- Color Legend Strip -->
+  <rect x="18" y="72" width="864" height="28" rx="8" fill="#0f172a" stroke="#1e293b"/>
+  <circle cx="38" cy="86" r="5" fill="#475569"/>
+  <text x="50" y="90" class="legend-txt">Unused Edge</text>
+  <circle cx="148" cy="86" r="5" fill="#38bdf8"/>
+  <text x="160" y="90" class="legend-txt">Active Main Walk</text>
+  <circle cx="294" cy="86" r="5" fill="#ef4444"/>
+  <text x="306" y="90" class="legend-txt">Dead-End Backtrack</text>
+  <circle cx="456" cy="86" r="5" fill="#f59e0b"/>
+  <text x="468" y="90" class="legend-txt">Detour Splice</text>
+  <circle cx="584" cy="86" r="5" fill="#a855f7"/>
+  <text x="596" y="90" class="legend-txt">Stack Unwind</text>
+  <circle cx="712" cy="86" r="5" fill="#22c55e"/>
+  <text x="724" y="90" class="legend-txt">Final Eulerian Circuit</text>
+
+  <!-- Main Left Panel: Graph Stage -->
+  <rect x="18" y="108" width="468" height="250" rx="12" fill="#0f172a" stroke="#334155"/>
+  <text x="34" y="130" class="panel-hdr">Graph Stage (Even Vertex Degrees)</text>
+  <text x="96" y="149" font-size="10.5" font-weight="700" fill="#38bdf8" text-anchor="middle">MAIN LOOP</text>
+  <text x="378" y="149" font-size="10.5" font-weight="700" fill="#f59e0b" text-anchor="middle">DETOUR LOOP</text>
+
+  <!-- Base Undirected Edges -->
+  <g stroke="#475569" stroke-width="3.5" stroke-linecap="round">
+    <line x1="96" y1="195" x2="226" y2="250"/>
+    <line x1="226" y1="250" x2="96" y2="305"/>
+    <line x1="96" y1="305" x2="96" y2="195"/>
+    <line x1="226" y1="250" x2="378" y2="185"/>
+    <line x1="378" y1="185" x2="378" y2="315"/>
+    <line x1="378" y1="315" x2="226" y2="250"/>
+  </g>
+
+  <!-- Animated Edge Color Overlays -->
+  <g fill="none" stroke-linecap="round">
+    <line x1="96" y1="195" x2="226" y2="250" class="eo01"/>
+    <line x1="226" y1="250" x2="96" y2="305" class="eo12"/>
+    <line x1="96" y1="305" x2="96" y2="195" class="eo20"/>
+    <line x1="226" y1="250" x2="378" y2="185" class="eo13"/>
+    <line x1="378" y1="185" x2="378" y2="315" class="eo34"/>
+    <line x1="378" y1="315" x2="226" y2="250" class="eo41"/>
+  </g>
+
+  <!-- Cross-off Used Edge Ticks (Steps 2-5) -->
+  <g class="m01">
+    <circle cx="161" cy="223" r="9" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+    <line x1="156" y1="228" x2="166" y2="218" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <line x1="156" y1="218" x2="166" y2="228" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g class="m12">
+    <circle cx="161" cy="278" r="9" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+    <line x1="156" y1="283" x2="166" y2="273" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <line x1="156" y1="273" x2="166" y2="283" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g class="m20">
+    <circle cx="96" cy="250" r="9" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+    <line x1="91" y1="255" x2="101" y2="245" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <line x1="91" y1="245" x2="101" y2="255" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g class="m13">
+    <circle cx="302" cy="218" r="9" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+    <line x1="297" y1="223" x2="307" y2="213" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+    <line x1="297" y1="213" x2="307" y2="223" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g class="m34">
+    <circle cx="378" cy="250" r="9" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+    <line x1="373" y1="255" x2="383" y2="245" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+    <line x1="373" y1="245" x2="383" y2="255" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g class="m41">
+    <circle cx="302" cy="283" r="9" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+    <line x1="297" y1="288" x2="307" y2="278" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+    <line x1="297" y1="278" x2="307" y2="288" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Final Circuit Sequence Numbers (Step 6: 0-1-3-4-1-2-0) -->
+  <g class="s6">
+    <circle cx="161" cy="223" r="10" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="161" y="227" class="badge-num">1</text>
+    <circle cx="302" cy="218" r="10" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="302" y="222" class="badge-num">2</text>
+    <circle cx="378" cy="250" r="10" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="378" y="254" class="badge-num">3</text>
+    <circle cx="302" cy="283" r="10" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="302" y="287" class="badge-num">4</text>
+    <circle cx="161" cy="278" r="10" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="161" y="282" class="badge-num">5</text>
+    <circle cx="96" cy="250" r="10" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="96" y="254" class="badge-num">6</text>
+  </g>
+
+  <!-- Active Walker Ring -->
+  <circle cx="0" cy="0" r="27" fill="none" stroke-width="3.5" class="walker"/>
+
+  <!-- Graph Vertices -->
+  <circle cx="96" cy="195" r="22" stroke-width="2.5" class="n0"/>
+  <text x="96" y="200" class="node-lbl">0</text>
+  <text x="64" y="191" class="deg-lbl" text-anchor="end">deg: 2</text>
+  <text x="64" y="206" font-size="9.5" font-weight="700" fill="#38bdf8" text-anchor="end">START</text>
+
+  <circle cx="226" cy="250" r="22" stroke-width="2.5" class="n1"/>
+  <text x="226" y="255" class="node-lbl">1</text>
+  <text x="226" y="210" class="deg-lbl" text-anchor="middle">deg: 4</text>
+
+  <circle cx="96" cy="305" r="22" stroke-width="2.5" class="n2"/>
+  <text x="96" y="310" class="node-lbl">2</text>
+  <text x="64" y="309" class="deg-lbl" text-anchor="end">deg: 2</text>
+
+  <circle cx="378" cy="185" r="22" stroke-width="2.5" class="n3"/>
+  <text x="378" y="190" class="node-lbl">3</text>
+  <text x="411" y="189" class="deg-lbl" text-anchor="start">deg: 2</text>
+
+  <circle cx="378" cy="315" r="22" stroke-width="2.5" class="n4"/>
+  <text x="378" y="320" class="node-lbl">4</text>
+  <text x="411" y="319" class="deg-lbl" text-anchor="start">deg: 2</text>
+
+  <!-- Dead-End Callout on Graph (Step 3) -->
+  <g class="s3">
+    <rect x="134" y="156" width="82" height="20" rx="5" fill="#450a0a" stroke="#ef4444"/>
+    <text x="175" y="170" font-size="10" font-weight="700" fill="#fca5a5" text-anchor="middle">DEAD-END!</text>
+  </g>
+
+  <!-- Main Right Panel: Live Auxiliary State -->
+  <rect x="498" y="108" width="384" height="250" rx="12" fill="#0f172a" stroke="#334155"/>
+  <text x="514" y="130" class="panel-hdr">Live Auxiliary State (Edges, Stack &amp; Trail)</text>
+
+  <!-- Sub-card 1: Remaining / Crossed-Off Edges -->
+  <rect x="514" y="142" width="352" height="44" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="526" y="157" class="card-hdr" fill="#94a3b8">EDGES STATUS (crossed off as consumed)</text>
+  <rect x="526" y="162" width="48" height="18" rx="4" stroke-width="1.3" class="c01"/>
+  <text x="550" y="175" class="mono chip-txt ct01">0-1</text>
+  <line x1="532" y1="178" x2="568" y2="164" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" class="m01"/>
+
+  <rect x="581" y="162" width="48" height="18" rx="4" stroke-width="1.3" class="c12"/>
+  <text x="605" y="175" class="mono chip-txt ct12">1-2</text>
+  <line x1="587" y1="178" x2="623" y2="164" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" class="m12"/>
+
+  <rect x="636" y="162" width="48" height="18" rx="4" stroke-width="1.3" class="c20"/>
+  <text x="660" y="175" class="mono chip-txt ct20">2-0</text>
+  <line x1="642" y1="178" x2="678" y2="164" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" class="m20"/>
+
+  <rect x="691" y="162" width="48" height="18" rx="4" stroke-width="1.3" class="c13"/>
+  <text x="715" y="175" class="mono chip-txt ct13">1-3</text>
+  <line x1="697" y1="178" x2="733" y2="164" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" class="m13"/>
+
+  <rect x="746" y="162" width="48" height="18" rx="4" stroke-width="1.3" class="c34"/>
+  <text x="770" y="175" class="mono chip-txt ct34">3-4</text>
+  <line x1="752" y1="178" x2="788" y2="164" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" class="m34"/>
+
+  <rect x="801" y="162" width="48" height="18" rx="4" stroke-width="1.3" class="c41"/>
+  <text x="825" y="175" class="mono chip-txt ct41">4-1</text>
+  <line x1="807" y1="178" x2="843" y2="164" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" class="m41"/>
+
+  <!-- Sub-card 2: DFS / Recursion Stack -->
+  <rect x="514" y="194" width="352" height="50" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="526" y="210" class="card-hdr" fill="#38bdf8">DFS / EXPLICIT STACK (bottom -&gt; top)</text>
+
+  <g class="s1">
+    <rect x="526" y="217" width="30" height="20" rx="5" fill="#1e3a5f" stroke="#38bdf8"/>
+    <text x="541" y="231" class="mono stk-txt">0</text>
+    <text x="572" y="231" class="sub" font-size="11">top = 0 (start)</text>
+  </g>
+  <g class="s2">
+    <rect x="526" y="217" width="30" height="20" rx="5" fill="#1e3a5f" stroke="#38bdf8"/>
+    <text x="541" y="231" class="mono stk-txt">0</text>
+    <rect x="564" y="217" width="30" height="20" rx="5" fill="#1e3a5f" stroke="#38bdf8"/>
+    <text x="579" y="231" class="mono stk-txt">1</text>
+    <rect x="602" y="217" width="30" height="20" rx="5" fill="#1e3a5f" stroke="#38bdf8"/>
+    <text x="617" y="231" class="mono stk-txt">2</text>
+    <rect x="640" y="217" width="30" height="20" rx="5" fill="#1e3a5f" stroke="#38bdf8"/>
+    <text x="655" y="231" class="mono stk-txt">0</text>
+    <text x="684" y="231" font-size="11" fill="#93c5fd">walked main loop</text>
+  </g>
+  <g class="s3">
+    <rect x="526" y="217" width="30" height="20" rx="5" fill="#1e3a5f" stroke="#38bdf8"/>
+    <text x="541" y="231" class="mono stk-txt">0</text>
+    <rect x="564" y="217" width="30" height="20" rx="5" fill="#451a03" stroke="#f59e0b"/>
+    <text x="579" y="231" class="mono stk-txt">1</text>
+    <text x="608" y="231" font-size="11" fill="#fca5a5">popped 0, 2; detour at 1!</text>
+  </g>
+  <g class="s4">
+    <rect x="526" y="217" width="30" height="20" rx="5" fill="#1e3a5f" stroke="#38bdf8"/>
+    <text x="541" y="231" class="mono stk-txt">0</text>
+    <rect x="564" y="217" width="30" height="20" rx="5" fill="#451a03" stroke="#f59e0b"/>
+    <text x="579" y="231" class="mono stk-txt">1</text>
+    <rect x="602" y="217" width="30" height="20" rx="5" fill="#451a03" stroke="#f59e0b"/>
+    <text x="617" y="231" class="mono stk-txt">3</text>
+    <rect x="640" y="217" width="30" height="20" rx="5" fill="#451a03" stroke="#f59e0b"/>
+    <text x="655" y="231" class="mono stk-txt">4</text>
+    <rect x="678" y="217" width="30" height="20" rx="5" fill="#451a03" stroke="#f59e0b"/>
+    <text x="693" y="231" class="mono stk-txt">1</text>
+    <text x="720" y="231" font-size="11" fill="#fde68a">detour pushed!</text>
+  </g>
+  <g class="s5">
+    <rect x="526" y="217" width="120" height="20" rx="5" fill="#2e1065" stroke="#a855f7"/>
+    <text x="586" y="231" class="mono" font-size="11" font-weight="700" fill="#e9d5ff" text-anchor="middle">[ empty ]</text>
+    <text x="658" y="231" font-size="11" fill="#d8b4fe">unwound 1, 4, 3, 1, 0</text>
+  </g>
+  <g class="s6">
+    <rect x="526" y="217" width="120" height="20" rx="5" fill="#14532d" stroke="#22c55e"/>
+    <text x="586" y="231" class="mono" font-size="11" font-weight="700" fill="#bbf7d0" text-anchor="middle">[ empty ]</text>
+    <text x="658" y="231" font-size="11" fill="#4ade80">all E = 6 edges used</text>
+  </g>
+
+  <!-- Sub-card 3: Post-Order Trail -->
+  <rect x="514" y="252" width="352" height="44" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="526" y="268" class="card-hdr" fill="#a855f7">POST-ORDER TRAIL (emitted on dead-end pop)</text>
+  <text x="526" y="286" class="mono s12" font-size="11.5" fill="#64748b">[ ]  (walking forward, no pops yet)</text>
+  <text x="526" y="286" class="mono s34" font-size="11.5" fill="#fde68a">[ 0, 2 ]  (paused at 1 for detour)</text>
+  <text x="526" y="286" class="mono s5" font-size="11.5" fill="#d8b4fe">[ 0, 2, 1, 4, 3, 1, 0 ]  (spliced!)</text>
+  <text x="526" y="286" class="mono s6" font-size="11.5" fill="#94a3b8">[ 0, 2, 1, 4, 3, 1, 0 ]  -&gt; reverse</text>
+
+  <!-- Sub-card 4: Final Reversed Eulerian Circuit -->
+  <rect x="514" y="304" width="352" height="44" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="526" y="320" class="card-hdr" fill="#22c55e">FINAL EULERIAN CIRCUIT = reverse(trail)</text>
+  <text x="526" y="338" class="mono s1to5" font-size="11.5" fill="#64748b">Pending stack unwind and reversal...</text>
+  <text x="526" y="338" class="mono s6" font-size="12" font-weight="700" fill="#4ade80">0 -&gt; 1 -&gt; 3 -&gt; 4 -&gt; 1 -&gt; 2 -&gt; 0  (len 7)</text>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="18" y="366" width="864" height="58" rx="10" fill="#0f172a" stroke="#334155"/>
+
+  <!-- Step Pills & Captions (strictly non-overlapping) -->
+  <g class="s1">
+    <rect x="30" y="376" width="84" height="24" rx="12" fill="#38bdf8"/>
+    <text x="72" y="392" class="pill-txt">Step 1/6</text>
+    <text x="128" y="392" class="narr-txt">Init: All degrees are even (2, 4, 2, 2, 2). Push start vertex 0 onto the DFS stack.</text>
+  </g>
+  <g class="s2">
+    <rect x="30" y="376" width="84" height="24" rx="12" fill="#38bdf8"/>
+    <text x="72" y="392" class="pill-txt">Step 2/6</text>
+    <text x="128" y="392" class="narr-txt">Main Walk: Traverse 0-1, 1-2, 2-0 and cross off used edges. Stack: [0, 1, 2, 0].</text>
+  </g>
+  <g class="s3">
+    <rect x="30" y="376" width="84" height="24" rx="12" fill="#ef4444"/>
+    <text x="72" y="392" class="pill-txt">Step 3/6</text>
+    <text x="128" y="392" class="narr-txt">Dead-End at 0: Backtrack and pop 0, 2 to trail; stop at 1 where detour 1-3-4-1 remains.</text>
+  </g>
+  <g class="s4">
+    <rect x="30" y="376" width="84" height="24" rx="12" fill="#f59e0b"/>
+    <text x="72" y="392" class="pill-txt">Step 4/6</text>
+    <text x="128" y="392" class="narr-txt">Splice Detour: Walk unused loop 1-3-4-1 from vertex 1. All 6 edges are now crossed off.</text>
+  </g>
+  <g class="s5">
+    <rect x="30" y="376" width="84" height="24" rx="12" fill="#a855f7"/>
+    <text x="72" y="392" class="pill-txt">Step 5/6</text>
+    <text x="128" y="392" class="narr-txt">Unwind Stack: Pop 1, 4, 3, 1, 0 into trail = [0, 2, 1, 4, 3, 1, 0] (detour spliced at 1).</text>
+  </g>
+  <g class="s6">
+    <rect x="30" y="376" width="84" height="24" rx="12" fill="#22c55e"/>
+    <text x="72" y="392" class="pill-txt">Step 6/6</text>
+    <text x="128" y="392" class="narr-txt">Reverse Trail: Final circuit 0 -&gt; 1 -&gt; 3 -&gt; 4 -&gt; 1 -&gt; 2 -&gt; 0 uses all 6 edges (len = E + 1).</text>
+  </g>
+
+  <!-- Animated Loop Progress Bar -->
+  <rect x="30" y="409" width="840" height="5" rx="2.5" fill="#1e293b"/>
+  <g transform="translate(30, 409)">
+    <rect x="0" y="0" width="840" height="5" rx="2.5" fill="url(#progGrad)" class="prog-fill"/>
+  </g>
+</svg>

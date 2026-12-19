@@ -1,0 +1,439 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Two-pointer O(n) time O(1) space algorithm finding the lexicographically largest suffix of cacacb -&gt; cb">
+  <defs>
+    <linearGradient id="progGrad" gradientUnits="userSpaceOnUse" x1="28" y1="0" x2="872" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 17px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 10.5px; font-weight: 700; letter-spacing: 0.8px; fill: #94a3b8; }
+    .badge-txt { font-size: 12px; font-weight: 700; }
+    .ch { font-size: 22px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; }
+    .idx { font-size: 11.5px; font-weight: 600; font-family: Consolas, "Cascadia Code", monospace; fill: #94a3b8; }
+    .ptr-lbl { font-size: 12px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; fill: #f8fafc; }
+    .reg-lbl { font-size: 11px; font-weight: 600; fill: #94a3b8; }
+    .reg-val { font-size: 21px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; }
+    .aux-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; fill: #94a3b8; }
+    .aux-val { font-size: 12px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; }
+    .pill-txt { font-size: 11.5px; font-weight: 700; font-family: Consolas, "Cascadia Code", monospace; }
+    .leg-txt { font-size: 11.5px; font-weight: 600; fill: #cbd5e1; }
+    .cap-txt { font-size: 12.5px; font-weight: 600; fill: #f8fafc; }
+
+    /* Step visibility windows (zero overlap across phase transitions) */
+    @keyframes visS1 { 0%, 15.5% { opacity: 1; } 16%, 100% { opacity: 0; } }
+    @keyframes visS2 { 0%, 16% { opacity: 0; } 16.5%, 37.5% { opacity: 1; } 38%, 100% { opacity: 0; } }
+    @keyframes visS2a { 0%, 16% { opacity: 0; } 16.5%, 22.8% { opacity: 1; } 23.2%, 100% { opacity: 0; } }
+    @keyframes visS2b { 0%, 23.2% { opacity: 0; } 23.6%, 29.8% { opacity: 1; } 30.2%, 100% { opacity: 0; } }
+    @keyframes visS2c { 0%, 30.2% { opacity: 0; } 30.6%, 37.5% { opacity: 1; } 38%, 100% { opacity: 0; } }
+    @keyframes visS2cS3 { 0%, 30.2% { opacity: 0; } 30.6%, 53.5% { opacity: 1; } 54%, 100% { opacity: 0; } }
+    @keyframes visS3 { 0%, 38% { opacity: 0; } 38.5%, 53.5% { opacity: 1; } 54%, 100% { opacity: 0; } }
+    @keyframes visS4 { 0%, 54% { opacity: 0; } 54.5%, 69.5% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes visS4S5 { 0%, 54% { opacity: 0; } 54.5%, 83.5% { opacity: 1; } 84%, 100% { opacity: 0; } }
+    @keyframes visS5 { 0%, 70% { opacity: 0; } 70.5%, 83.5% { opacity: 1; } 84%, 100% { opacity: 0; } }
+    @keyframes visS6 { 0%, 84% { opacity: 0; } 84.5%, 100% { opacity: 1; } }
+
+    /* Combined state windows for register cards */
+    @keyframes visI0 { 0%, 53.5% { opacity: 1; } 54%, 100% { opacity: 0; } }
+    @keyframes visI4 { 0%, 54% { opacity: 0; } 54.5%, 100% { opacity: 1; } }
+    @keyframes visK0 { 0%, 15.5% { opacity: 1; } 16%, 54% { opacity: 0; } 54.5%, 100% { opacity: 1; } }
+
+    /* Eliminated start-index markers */
+    @keyframes visElim1 { 0%, 16% { opacity: 0; } 16.5%, 100% { opacity: 1; } }
+    @keyframes visElim023 { 0%, 54% { opacity: 0; } 54.5%, 100% { opacity: 1; } }
+    @keyframes visElim5 { 0%, 84% { opacity: 0; } 84.5%, 100% { opacity: 1; } }
+
+    /* Pointer motion (80px stride per cell) */
+    @keyframes moveI {
+      0%, 54% { transform: translateX(0px); }
+      57.5%, 100% { transform: translateX(320px); }
+    }
+    @keyframes moveJ {
+      0%, 14% { opacity: 1; transform: translateX(80px); }
+      16.5%, 54% { opacity: 1; transform: translateX(160px); }
+      57.5%, 83.5% { opacity: 1; transform: translateX(400px); }
+      84.5%, 100% { opacity: 0; transform: translateX(400px); }
+    }
+    @keyframes moveIK {
+      0%, 23.1% { opacity: 0; transform: translateX(80px); }
+      23.6%, 29.8% { opacity: 1; transform: translateX(80px); }
+      30.6%, 37.5% { opacity: 1; transform: translateX(160px); }
+      38.5%, 53.5% { opacity: 1; transform: translateX(240px); }
+      54.2%, 100% { opacity: 0; transform: translateX(240px); }
+    }
+    @keyframes moveJK {
+      0%, 23.1% { opacity: 0; transform: translateX(240px); }
+      23.6%, 29.8% { opacity: 1; transform: translateX(240px); }
+      30.6%, 37.5% { opacity: 1; transform: translateX(320px); }
+      38.5%, 53.5% { opacity: 1; transform: translateX(400px); }
+      54.2%, 100% { opacity: 0; transform: translateX(400px); }
+    }
+
+    /* Cell state coloring */
+    @keyframes cell0Anim {
+      0%, 53.5% { fill: #0c2942; stroke: #38bdf8; stroke-width: 2; }
+      54.5%, 100% { fill: #111827; stroke: #7f1d1d; stroke-width: 1.5; }
+    }
+    @keyframes cell1Anim {
+      0%, 15.5% { fill: #3b1219; stroke: #ef4444; stroke-width: 2; }
+      16.5%, 23.1% { fill: #111827; stroke: #7f1d1d; stroke-width: 1.5; }
+      23.6%, 29.8% { fill: #261b0a; stroke: #f59e0b; stroke-width: 2; }
+      30.6%, 100% { fill: #111827; stroke: #7f1d1d; stroke-width: 1.5; }
+    }
+    @keyframes cell2Anim {
+      0%, 15.5% { fill: #172033; stroke: #334155; stroke-width: 1.5; }
+      16.5%, 29.8% { fill: #231538; stroke: #a855f7; stroke-width: 2; }
+      30.6%, 37.5% { fill: #261b0a; stroke: #f59e0b; stroke-width: 2; }
+      38.5%, 53.5% { fill: #231538; stroke: #a855f7; stroke-width: 2; }
+      54.5%, 100% { fill: #111827; stroke: #7f1d1d; stroke-width: 1.5; }
+    }
+    @keyframes cell3Anim {
+      0%, 23.1% { fill: #172033; stroke: #334155; stroke-width: 1.5; }
+      23.6%, 29.8% { fill: #261b0a; stroke: #f59e0b; stroke-width: 2; }
+      30.6%, 37.5% { fill: #172033; stroke: #334155; stroke-width: 1.5; }
+      38.5%, 53.5% { fill: #3b1219; stroke: #ef4444; stroke-width: 2; }
+      54.5%, 100% { fill: #111827; stroke: #7f1d1d; stroke-width: 1.5; }
+    }
+    @keyframes cell4Anim {
+      0%, 29.8% { fill: #172033; stroke: #334155; stroke-width: 1.5; }
+      30.6%, 37.5% { fill: #261b0a; stroke: #f59e0b; stroke-width: 2; }
+      38.5%, 53.5% { fill: #172033; stroke: #334155; stroke-width: 1.5; }
+      54.5%, 83.5% { fill: #0c2942; stroke: #38bdf8; stroke-width: 2; }
+      84.5%, 100% { fill: #14532d; stroke: #22c55e; stroke-width: 2.2; }
+    }
+    @keyframes cell5Anim {
+      0%, 37.5% { fill: #172033; stroke: #334155; stroke-width: 1.5; }
+      38.5%, 53.5% { fill: #261b0a; stroke: #f59e0b; stroke-width: 2; }
+      54.5%, 69.5% { fill: #231538; stroke: #a855f7; stroke-width: 2; }
+      70.5%, 83.5% { fill: #3b1219; stroke: #ef4444; stroke-width: 2; }
+      84.5%, 100% { fill: #14532d; stroke: #22c55e; stroke-width: 2.2; }
+    }
+
+    /* Cell text coloring */
+    @keyframes txt0Anim { 0%, 53.5% { fill: #7dd3fc; } 54.5%, 100% { fill: #64748b; } }
+    @keyframes txt1Anim { 0%, 15.5% { fill: #fca5a5; } 16.5%, 23.1% { fill: #64748b; } 23.6%, 29.8% { fill: #fde68a; } 30.6%, 100% { fill: #64748b; } }
+    @keyframes txt2Anim { 0%, 15.5% { fill: #e2e8f0; } 16.5%, 29.8% { fill: #d8b4fe; } 30.6%, 37.5% { fill: #fde68a; } 38.5%, 53.5% { fill: #d8b4fe; } 54.5%, 100% { fill: #64748b; } }
+    @keyframes txt3Anim { 0%, 23.1% { fill: #e2e8f0; } 23.6%, 29.8% { fill: #fde68a; } 30.6%, 37.5% { fill: #e2e8f0; } 38.5%, 53.5% { fill: #fca5a5; } 54.5%, 100% { fill: #64748b; } }
+    @keyframes txt4Anim { 0%, 29.8% { fill: #e2e8f0; } 30.6%, 37.5% { fill: #fde68a; } 38.5%, 53.5% { fill: #e2e8f0; } 54.5%, 83.5% { fill: #7dd3fc; } 84.5%, 100% { fill: #4ade80; } }
+    @keyframes txt5Anim { 0%, 37.5% { fill: #e2e8f0; } 38.5%, 53.5% { fill: #fde68a; } 54.5%, 69.5% { fill: #d8b4fe; } 70.5%, 83.5% { fill: #fca5a5; } 84.5%, 100% { fill: #4ade80; } }
+
+    /* Potential gauge Phi = i + j + k */
+    @keyframes phiGauge {
+      0%, 15.5% { stroke-dashoffset: 103; }
+      16.5%, 22.8% { stroke-dashoffset: 84; }
+      23.6%, 29.8% { stroke-dashoffset: 75; }
+      30.6%, 53.5% { stroke-dashoffset: 65; }
+      54.5%, 83.5% { stroke-dashoffset: 28; }
+      84.5%, 100% { stroke-dashoffset: 19; }
+    }
+
+    /* Loop progress bar */
+    @keyframes progFill {
+      0% { stroke-dashoffset: 844; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .s1 { animation: visS1 12s linear infinite; }
+    .s2 { animation: visS2 12s linear infinite; }
+    .s2a { animation: visS2a 12s linear infinite; }
+    .s2b { animation: visS2b 12s linear infinite; }
+    .s2c { animation: visS2c 12s linear infinite; }
+    .s2c-s3 { animation: visS2cS3 12s linear infinite; }
+    .s3 { animation: visS3 12s linear infinite; }
+    .s4 { animation: visS4 12s linear infinite; }
+    .s4-s5 { animation: visS4S5 12s linear infinite; }
+    .s5 { animation: visS5 12s linear infinite; }
+    .s6 { animation: visS6 12s linear infinite; }
+
+    .val-i0 { animation: visI0 12s linear infinite; }
+    .val-i4 { animation: visI4 12s linear infinite; }
+    .val-k0 { animation: visK0 12s linear infinite; }
+
+    .elim1 { animation: visElim1 12s linear infinite; }
+    .elim023 { animation: visElim023 12s linear infinite; }
+    .elim5 { animation: visElim5 12s linear infinite; }
+
+    .ptr-i { animation: moveI 12s ease-in-out infinite; }
+    .ptr-j { animation: moveJ 12s ease-in-out infinite; }
+    .ptr-ik { animation: moveIK 12s ease-in-out infinite; }
+    .ptr-jk { animation: moveJK 12s ease-in-out infinite; }
+
+    .c0 { animation: cell0Anim 12s linear infinite; }
+    .c1 { animation: cell1Anim 12s linear infinite; }
+    .c2 { animation: cell2Anim 12s linear infinite; }
+    .c3 { animation: cell3Anim 12s linear infinite; }
+    .c4 { animation: cell4Anim 12s linear infinite; }
+    .c5 { animation: cell5Anim 12s linear infinite; }
+
+    .t0 { animation: txt0Anim 12s linear infinite; }
+    .t1 { animation: txt1Anim 12s linear infinite; }
+    .t2 { animation: txt2Anim 12s linear infinite; }
+    .t3 { animation: txt3Anim 12s linear infinite; }
+    .t4 { animation: txt4Anim 12s linear infinite; }
+    .t5 { animation: txt5Anim 12s linear infinite; }
+
+    .phi-bar { animation: phiGauge 12s ease-in-out infinite; }
+    .prog-bar { animation: progFill 12s linear infinite; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="1" y="1" width="898" height="438" rx="14" fill="#0b1120" stroke="#334155" stroke-width="2"/>
+
+  <!-- Zone 1: Top Header Bar -->
+  <rect x="16" y="14" width="868" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="37" class="title">Lexicographically Largest Suffix</text>
+  <text x="32" y="55" class="sub">Two-pointer elimination with offset k on "cacacb"  -&gt;  "cb" (index 4)</text>
+
+  <rect x="640" y="25" width="110" height="30" rx="7" fill="#0c2942" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="695" y="44" text-anchor="middle" class="badge-txt mono" fill="#7dd3fc">Time: O(n)</text>
+
+  <rect x="760" y="25" width="110" height="30" rx="7" fill="#0f2f24" stroke="#22c55e" stroke-width="1.2"/>
+  <text x="815" y="44" text-anchor="middle" class="badge-txt mono" fill="#86efac">Space: O(1)</text>
+
+  <!-- Zone 2: Main Visual Stage (Left) -->
+  <rect x="16" y="78" width="548" height="258" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="95" class="sec">STRING ARRAY &amp; POINTER TRACE</text>
+  <rect x="496" y="84" width="54" height="18" rx="5" fill="#172033" stroke="#334155"/>
+  <text x="523" y="97" text-anchor="middle" class="idx" fill="#cbd5e1">n = 6</text>
+
+  <!-- Upper Leap Arc (Step 4) & Winner Tag (Step 6) -->
+  <g class="s4">
+    <path d="M 90 123 Q 250 101 410 123" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3"/>
+    <polygon points="403,116 413,123 402,124" fill="#f59e0b"/>
+    <rect x="228" y="101" width="124" height="19" rx="5" fill="#261b0a" stroke="#f59e0b" stroke-width="1"/>
+    <text x="290" y="114" text-anchor="middle" class="pill-txt" fill="#fde68a">O(1) leap -&gt; 4</text>
+  </g>
+  <g class="s6">
+    <rect x="355" y="103" width="110" height="19" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="410" y="116" text-anchor="middle" class="pill-txt" fill="#4ade80">WINNER: idx 4</text>
+  </g>
+
+  <!-- Top Matched Prefix Bracket s[i..i+k-1] -->
+  <rect x="58" y="153" width="64" height="4" rx="2" fill="#f59e0b" class="s2a"/>
+  <rect x="58" y="153" width="144" height="4" rx="2" fill="#f59e0b" class="s2b"/>
+  <rect x="58" y="153" width="224" height="4" rx="2" fill="#f59e0b" class="s2c-s3"/>
+
+  <!-- 6 Character Cells (X0=58, W=64, stride=80) -->
+  <rect x="58"  y="160" width="64" height="56" rx="9" class="c0"/>
+  <rect x="138" y="160" width="64" height="56" rx="9" class="c1"/>
+  <rect x="218" y="160" width="64" height="56" rx="9" class="c2"/>
+  <rect x="298" y="160" width="64" height="56" rx="9" class="c3"/>
+  <rect x="378" y="160" width="64" height="56" rx="9" class="c4"/>
+  <rect x="458" y="160" width="64" height="56" rx="9" class="c5"/>
+
+  <text x="90"  y="196" text-anchor="middle" class="ch t0">c</text>
+  <text x="170" y="196" text-anchor="middle" class="ch t1">a</text>
+  <text x="250" y="196" text-anchor="middle" class="ch t2">c</text>
+  <text x="330" y="196" text-anchor="middle" class="ch t3">a</text>
+  <text x="410" y="196" text-anchor="middle" class="ch t4">c</text>
+  <text x="490" y="196" text-anchor="middle" class="ch t5">b</text>
+
+  <!-- Indices and Eliminated Start Markers -->
+  <text x="90"  y="233" text-anchor="middle" class="idx">0</text>
+  <text x="170" y="233" text-anchor="middle" class="idx">1</text>
+  <text x="250" y="233" text-anchor="middle" class="idx">2</text>
+  <text x="330" y="233" text-anchor="middle" class="idx">3</text>
+  <text x="410" y="233" text-anchor="middle" class="idx">4</text>
+  <text x="490" y="233" text-anchor="middle" class="idx">5</text>
+
+  <text x="104" y="233" text-anchor="middle" class="pill-txt elim023" fill="#ef4444">x</text>
+  <text x="184" y="233" text-anchor="middle" class="pill-txt elim1" fill="#ef4444">x</text>
+  <text x="264" y="233" text-anchor="middle" class="pill-txt elim023" fill="#ef4444">x</text>
+  <text x="344" y="233" text-anchor="middle" class="pill-txt elim023" fill="#ef4444">x</text>
+  <text x="504" y="233" text-anchor="middle" class="pill-txt elim5" fill="#ef4444">x</text>
+
+  <!-- Bottom Matched Prefix Bracket s[j..j+k-1] & Winning Suffix Bracket -->
+  <rect x="218" y="241" width="64" height="4" rx="2" fill="#f59e0b" class="s2a"/>
+  <rect x="218" y="241" width="144" height="4" rx="2" fill="#f59e0b" class="s2b"/>
+  <rect x="218" y="241" width="224" height="4" rx="2" fill="#f59e0b" class="s2c-s3"/>
+  <rect x="378" y="241" width="144" height="5" rx="2.5" fill="#22c55e" class="s6"/>
+
+  <!-- Moving Pointers: Top i & i+k, Bottom j & j+k -->
+  <g class="ptr-i">
+    <rect x="70" y="124" width="40" height="22" rx="6" fill="#0284c7" stroke="#7dd3fc" stroke-width="1"/>
+    <polygon points="85,146 95,146 90,152" fill="#38bdf8"/>
+    <text x="90" y="139" text-anchor="middle" class="ptr-lbl">i</text>
+  </g>
+
+  <g class="ptr-ik">
+    <rect x="68" y="124" width="44" height="22" rx="6" fill="#b45309" stroke="#fbbf24" stroke-width="1"/>
+    <polygon points="85,146 95,146 90,152" fill="#f59e0b"/>
+    <text x="90" y="139" text-anchor="middle" class="ptr-lbl">i+k</text>
+  </g>
+
+  <g class="ptr-j">
+    <polygon points="85,253 95,253 90,247" fill="#a855f7"/>
+    <rect x="70" y="253" width="40" height="22" rx="6" fill="#7e22ce" stroke="#d8b4fe" stroke-width="1"/>
+    <text x="90" y="268" text-anchor="middle" class="ptr-lbl">j</text>
+  </g>
+
+  <g class="ptr-jk">
+    <polygon points="85,253 95,253 90,247" fill="#f59e0b"/>
+    <rect x="68" y="253" width="44" height="22" rx="6" fill="#b45309" stroke="#fbbf24" stroke-width="1"/>
+    <text x="90" y="268" text-anchor="middle" class="ptr-lbl">j+k</text>
+  </g>
+
+  <!-- Step-Synchronized Comparison Arcs & Callout Pills -->
+  <g class="s1">
+    <path d="M 90 278 Q 130 301 170 278" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3"/>
+    <rect x="59" y="294" width="142" height="22" rx="6" fill="#3b1219" stroke="#ef4444" stroke-width="1"/>
+    <text x="130" y="309" text-anchor="middle" class="pill-txt" fill="#fca5a5">s[0]='c' &gt; s[1]='a'</text>
+  </g>
+
+  <g class="s2a">
+    <path d="M 90 278 Q 170 301 250 278" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    <rect x="92" y="294" width="156" height="22" rx="6" fill="#261b0a" stroke="#f59e0b" stroke-width="1"/>
+    <text x="170" y="309" text-anchor="middle" class="pill-txt" fill="#fde68a">s[0]='c' == s[2]='c'</text>
+  </g>
+
+  <g class="s2b">
+    <path d="M 170 278 Q 250 301 330 278" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    <rect x="172" y="294" width="156" height="22" rx="6" fill="#261b0a" stroke="#f59e0b" stroke-width="1"/>
+    <text x="250" y="309" text-anchor="middle" class="pill-txt" fill="#fde68a">s[1]='a' == s[3]='a'</text>
+  </g>
+
+  <g class="s2c">
+    <path d="M 250 278 Q 330 301 410 278" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    <rect x="225" y="294" width="210" height="22" rx="6" fill="#261b0a" stroke="#f59e0b" stroke-width="1"/>
+    <text x="330" y="309" text-anchor="middle" class="pill-txt" fill="#fde68a">s[2]='c' == s[4]='c' ("cac")</text>
+  </g>
+
+  <g class="s3">
+    <rect x="28" y="294" width="288" height="22" rx="6" fill="#172033" stroke="#475569" stroke-width="1"/>
+    <text x="172" y="309" text-anchor="middle" class="pill-txt" fill="#cbd5e1">[0..3] lose: S(p) &lt; S(p+2), p=0..3</text>
+    <path d="M 330 278 Q 410 301 490 278" fill="none" stroke="#ef4444" stroke-width="2.2"/>
+    <rect x="332" y="294" width="156" height="22" rx="6" fill="#3b1219" stroke="#ef4444" stroke-width="1"/>
+    <text x="410" y="309" text-anchor="middle" class="pill-txt" fill="#fca5a5">s[3]='a' &lt; s[5]='b'</text>
+  </g>
+
+  <g class="s4">
+    <rect x="86" y="294" width="408" height="22" rx="6" fill="#261b0a" stroke="#f59e0b" stroke-width="1"/>
+    <text x="290" y="309" text-anchor="middle" class="pill-txt" fill="#fde68a">Skipped [0..3] in O(1): i = max(0+3+1, 2) = 4, j = 5</text>
+  </g>
+
+  <g class="s5">
+    <path d="M 410 278 Q 450 301 490 278" fill="none" stroke="#ef4444" stroke-width="2"/>
+    <rect x="346" y="294" width="196" height="22" rx="6" fill="#3b1219" stroke="#ef4444" stroke-width="1"/>
+    <text x="444" y="309" text-anchor="middle" class="pill-txt" fill="#fca5a5">s[4]='c' &gt; s[5]='b' -&gt; j=6</text>
+  </g>
+
+  <g class="s6">
+    <rect x="110" y="288" width="360" height="28" rx="7" fill="#0f2f24" stroke="#22c55e" stroke-width="1.4"/>
+    <text x="290" y="306" text-anchor="middle" class="pill-txt" fill="#4ade80">j + k = 6 == n: Largest Suffix is s[4..5] = "cb"</text>
+  </g>
+
+  <!-- Zone 3: Live Auxiliary State Panel (Right) -->
+  <rect x="576" y="78" width="308" height="258" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="592" y="95" class="sec">LIVE ALGORITHM STATE</text>
+
+  <!-- Register Cards: i, j, k -->
+  <rect x="592" y="110" width="84" height="52" rx="8" fill="#172033" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="634" y="126" text-anchor="middle" class="reg-lbl">pointer i</text>
+  <text x="634" y="151" text-anchor="middle" class="reg-val val-i0" fill="#38bdf8">0</text>
+  <text x="634" y="151" text-anchor="middle" class="reg-val val-i4" fill="#38bdf8">4</text>
+
+  <rect x="688" y="110" width="84" height="52" rx="8" fill="#172033" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="730" y="126" text-anchor="middle" class="reg-lbl">pointer j</text>
+  <text x="730" y="151" text-anchor="middle" class="reg-val s1" fill="#c084fc">1</text>
+  <text x="730" y="151" text-anchor="middle" class="reg-val s2" fill="#c084fc">2</text>
+  <text x="730" y="151" text-anchor="middle" class="reg-val s3" fill="#c084fc">2</text>
+  <text x="730" y="151" text-anchor="middle" class="reg-val s4-s5" fill="#c084fc">5</text>
+  <text x="730" y="151" text-anchor="middle" class="reg-val s6" fill="#4ade80">6</text>
+
+  <rect x="784" y="110" width="84" height="52" rx="8" fill="#172033" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="826" y="126" text-anchor="middle" class="reg-lbl">offset k</text>
+  <text x="826" y="151" text-anchor="middle" class="reg-val val-k0" fill="#fbbf24">0</text>
+  <text x="826" y="151" text-anchor="middle" class="reg-val s2a" fill="#fbbf24">1</text>
+  <text x="826" y="151" text-anchor="middle" class="reg-val s2b" fill="#fbbf24">2</text>
+  <text x="826" y="151" text-anchor="middle" class="reg-val s2c-s3" fill="#fbbf24">3</text>
+
+  <!-- Active Check Card -->
+  <rect x="592" y="172" width="276" height="52" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="604" y="189" class="aux-lbl">ACTIVE CHECK  s[i+k] vs s[j+k]</text>
+  <text x="604" y="211" class="aux-val s1" fill="#fca5a5">s[0]='c' &gt; s[1]='a' -&gt; j += 1</text>
+  <text x="604" y="211" class="aux-val s2a" fill="#fde68a">s[0]='c' == s[2]='c' -&gt; k = 1</text>
+  <text x="604" y="211" class="aux-val s2b" fill="#fde68a">s[1]='a' == s[3]='a' -&gt; k = 2</text>
+  <text x="604" y="211" class="aux-val s2c" fill="#fde68a">s[2]='c' == s[4]='c' -&gt; k = 3</text>
+  <text x="604" y="211" class="aux-val s3" fill="#fca5a5">s[3]='a' &lt; s[5]='b' -&gt; [0..3] lose</text>
+  <text x="604" y="211" class="aux-val s4" fill="#fbbf24">i = max(0+3+1, 2) = 4, j = 5</text>
+  <text x="604" y="211" class="aux-val s5" fill="#fca5a5">s[4]='c' &gt; s[5]='b' -&gt; j = 6</text>
+  <text x="604" y="211" class="aux-val s6" fill="#4ade80">j + k = 6 == n -&gt; return i = 4</text>
+
+  <!-- Eliminated Start Indices Card -->
+  <rect x="592" y="234" width="276" height="52" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="604" y="251" class="aux-lbl">ELIMINATED START INDICES</text>
+  <text x="604" y="273" class="aux-val s1" fill="#cbd5e1">{ }  (comparing 0 vs 1)</text>
+  <text x="604" y="273" class="aux-val s2" fill="#fde68a">{ 1 }  (matching prefix "cac")</text>
+  <text x="604" y="273" class="aux-val s3" fill="#fca5a5">{ 1 }  ([0..3] all beaten)</text>
+  <text x="604" y="273" class="aux-val s4" fill="#fbbf24">{ 0, 1, 2, 3 }  (O(1) leap)</text>
+  <text x="604" y="273" class="aux-val s5" fill="#cbd5e1">{ 0, 1, 2, 3 }  (testing 4 vs 5)</text>
+  <text x="604" y="273" class="aux-val s6" fill="#4ade80">{ 0, 1, 2, 3, 5 } -&gt; best: 4</text>
+
+  <!-- Potential Invariant Gauge -->
+  <rect x="592" y="296" width="276" height="30" rx="6" fill="#0b1120" stroke="#1e293b"/>
+  <text x="602" y="315" class="aux-lbl" fill="#94a3b8">Phi = i+j+k:</text>
+  <text x="688" y="315" class="aux-val s1" fill="#38bdf8">1 / 12</text>
+  <text x="688" y="315" class="aux-val s2a" fill="#38bdf8">3 / 12</text>
+  <text x="688" y="315" class="aux-val s2b" fill="#38bdf8">4 / 12</text>
+  <text x="688" y="315" class="aux-val s2c-s3" fill="#38bdf8">5 / 12</text>
+  <text x="688" y="315" class="aux-val s4-s5" fill="#38bdf8">9 / 12</text>
+  <text x="688" y="315" class="aux-val s6" fill="#4ade80">10 / 12</text>
+  <line x1="746" y1="311" x2="858" y2="311" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+  <line x1="746" y1="311" x2="858" y2="311" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-dasharray="112" class="phi-bar"/>
+
+  <!-- Zone 4a: Color Legend Strip -->
+  <rect x="16" y="344" width="868" height="24" rx="6" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="30"  y="350" width="12" height="12" rx="3" fill="#38bdf8"/><text x="48"  y="360" class="leg-txt">Candidate i</text>
+  <rect x="175" y="350" width="12" height="12" rx="3" fill="#a855f7"/><text x="193" y="360" class="leg-txt">Challenger j</text>
+  <rect x="328" y="350" width="12" height="12" rx="3" fill="#f59e0b"/><text x="346" y="360" class="leg-txt">Matched / Probe k</text>
+  <rect x="505" y="350" width="12" height="12" rx="3" fill="#ef4444"/><text x="523" y="360" class="leg-txt">Mismatch / Eliminated</text>
+  <rect x="708" y="350" width="12" height="12" rx="3" fill="#22c55e"/><text x="726" y="360" class="leg-txt">Winning Suffix</text>
+
+  <!-- Zone 4b: Bottom Narration & Progress Bar -->
+  <rect x="16" y="376" width="868" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+
+  <g class="s1">
+    <rect x="28" y="384" width="76" height="23" rx="11.5" fill="#1e3a8a" stroke="#38bdf8" stroke-width="1"/>
+    <text x="66" y="399" text-anchor="middle" class="pill-txt" fill="#bfdbfe">Step 1/6</text>
+    <text x="116" y="400" class="cap-txt">Compare i=0 ('c') vs j=1 ('a'): 'c' &gt; 'a', so suffix at j=1 loses; advance j = 2.</text>
+  </g>
+
+  <g class="s2">
+    <rect x="28" y="384" width="76" height="23" rx="11.5" fill="#78350f" stroke="#f59e0b" stroke-width="1"/>
+    <text x="66" y="399" text-anchor="middle" class="pill-txt" fill="#fde68a">Step 2/6</text>
+    <text x="116" y="400" class="cap-txt">At i=0, j=2: shared prefix "cac" matches across k = 1 -&gt; 2 -&gt; 3 (overlapping at index 2).</text>
+  </g>
+
+  <g class="s3">
+    <rect x="28" y="384" width="76" height="23" rx="11.5" fill="#7f1d1d" stroke="#ef4444" stroke-width="1"/>
+    <text x="66" y="399" text-anchor="middle" class="pill-txt" fill="#fecaca">Step 3/6</text>
+    <text x="116" y="400" class="cap-txt">At k=3: s[3]='a' &lt; s[5]='b'! Every suffix S(0+p) loses to S(2+p) for all p in [0..3].</text>
+  </g>
+
+  <g class="s4">
+    <rect x="28" y="384" width="76" height="23" rx="11.5" fill="#78350f" stroke="#f59e0b" stroke-width="1"/>
+    <text x="66" y="399" text-anchor="middle" class="pill-txt" fill="#fde68a">Step 4/6</text>
+    <text x="116" y="400" class="cap-txt">O(1) leap: i = max(0 + 3 + 1, 2) = 4, j = 5, k = 0; indices [0..3] eliminated at once.</text>
+  </g>
+
+  <g class="s5">
+    <rect x="28" y="384" width="76" height="23" rx="11.5" fill="#7f1d1d" stroke="#ef4444" stroke-width="1"/>
+    <text x="66" y="399" text-anchor="middle" class="pill-txt" fill="#fecaca">Step 5/6</text>
+    <text x="116" y="400" class="cap-txt">Compare i=4 ('c') vs j=5 ('b'): 'c' &gt; 'b', so j += 1 -&gt; j = 6 (reaches n, loop ends).</text>
+  </g>
+
+  <g class="s6">
+    <rect x="28" y="384" width="76" height="23" rx="11.5" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="66" y="399" text-anchor="middle" class="pill-txt" fill="#bbf7d0">Step 6/6</text>
+    <text x="116" y="400" class="cap-txt">Winner i = 4 -&gt; "cb"! Monotonic Phi = i + j + k &lt;= 2n proves O(n) time and O(1) space.</text>
+  </g>
+
+  <!-- Loop Progress Bar -->
+  <line x1="28" y1="418" x2="872" y2="418" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+  <line x1="28" y1="418" x2="872" y2="418" stroke="url(#progGrad)" stroke-width="4" stroke-linecap="round" stroke-dasharray="844" class="prog-bar"/>
+</svg>

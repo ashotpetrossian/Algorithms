@@ -1,0 +1,492 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="Two-pass O(N + log p) precomputation of factorials and modular inverse factorials modulo 11 with O(1) nCr lookup">
+  <defs>
+    <linearGradient id="progGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="80%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 16px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 11.5px; fill: #94a3b8; }
+    .pill-txt { font-size: 11px; font-weight: 600; }
+    .leg-txt { font-size: 11px; fill: #cbd5e1; }
+    .idx-txt { font-size: 11px; font-weight: 600; fill: #94a3b8; }
+    .row-lbl { font-size: 12px; font-weight: 700; }
+    .row-sub { font-size: 10px; fill: #64748b; }
+    .cell-val { font-size: 15px; font-weight: 700; }
+    .cell-sub { font-size: 10px; }
+    .op-lbl { font-size: 10.5px; font-weight: 700; }
+    .aux-hdr { font-size: 12px; font-weight: 700; fill: #f8fafc; }
+    .aux-sub { font-size: 10.5px; font-weight: 700; fill: #cbd5e1; }
+    .aux-txt { font-size: 10px; fill: #cbd5e1; }
+    .step-pill-txt { font-size: 11px; font-weight: 700; fill: #f8fafc; }
+    .cap-txt { font-size: 12px; fill: #e2e8f0; }
+
+    /* Synchronized 12s animation phases (strictly non-overlapping caption windows) */
+    @keyframes step1 { 0%, 13% { opacity: 1; } 13.8%, 100% { opacity: 0; } }
+    @keyframes step2 { 0%, 13.8% { opacity: 0; } 14.5%, 33% { opacity: 1; } 33.8%, 100% { opacity: 0; } }
+    @keyframes step3 { 0%, 33.8% { opacity: 0; } 34.5%, 51% { opacity: 1; } 51.8%, 100% { opacity: 0; } }
+    @keyframes step4 { 0%, 51.8% { opacity: 0; } 52.5%, 67% { opacity: 1; } 67.8%, 100% { opacity: 0; } }
+    @keyframes step5 { 0%, 67.8% { opacity: 0; } 68.5%, 79% { opacity: 1; } 79.8%, 100% { opacity: 0; } }
+    @keyframes step6 { 0%, 79.8% { opacity: 0; } 80.5%, 99% { opacity: 1; } 99.8%, 100% { opacity: 0; } }
+
+    .s1 { animation: step1 12s linear infinite; }
+    .s2 { animation: step2 12s linear infinite; }
+    .s3 { animation: step3 12s linear infinite; }
+    .s4 { animation: step4 12s linear infinite; }
+    .s5 { animation: step5 12s linear infinite; }
+    .s6 { animation: step6 12s linear infinite; }
+
+    @keyframes progLoop { 0% { transform: scaleX(0.01); } 99% { transform: scaleX(1); } 100% { transform: scaleX(0.01); } }
+    .prog-bar { transform-box: fill-box; transform-origin: left center; animation: progLoop 12s linear infinite; }
+
+    /* Moving cursors */
+    @keyframes fwdCursor {
+      0%, 5%   { transform: translateX(0px);   opacity: 1; }
+      7%, 13%  { transform: translateX(82px);  opacity: 1; }
+      15%, 19% { transform: translateX(164px); opacity: 1; }
+      20%, 24% { transform: translateX(246px); opacity: 1; }
+      25%, 29% { transform: translateX(328px); opacity: 1; }
+      30%, 34% { transform: translateX(410px); opacity: 1; }
+      36%, 100%{ transform: translateX(410px); opacity: 0; }
+    }
+    @keyframes bwdCursor {
+      0%, 50%  { transform: translateX(410px); opacity: 0; }
+      52%, 57% { transform: translateX(328px); opacity: 1; }
+      58%, 63% { transform: translateX(246px); opacity: 1; }
+      64%, 68% { transform: translateX(164px); opacity: 1; }
+      69%, 74% { transform: translateX(82px);  opacity: 1; }
+      75%, 80% { transform: translateX(0px);   opacity: 1; }
+      82%, 100%{ transform: translateX(0px);   opacity: 0; }
+    }
+    .fwd-cur { animation: fwdCursor 12s ease-in-out infinite; }
+    .bwd-cur { animation: bwdCursor 12s ease-in-out infinite; }
+
+    /* Forward cells: fact[0..5] */
+    @keyframes boxF0 {
+      0%, 6%   { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 2; }
+      9%, 98%  { fill: #172554; stroke: #3b82f6; stroke-width: 1.5; }
+      99.5%, 100% { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 2; }
+    }
+    @keyframes boxF1 {
+      0%, 5%   { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      7%, 13%  { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 2; }
+      15%, 98% { fill: #172554; stroke: #3b82f6; stroke-width: 1.5; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxF2 {
+      0%, 13%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      15%, 19% { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 2; }
+      21%, 98% { fill: #172554; stroke: #3b82f6; stroke-width: 1.5; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxF3 {
+      0%, 18%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      20%, 24% { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 2; }
+      26%, 98% { fill: #172554; stroke: #3b82f6; stroke-width: 1.5; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxF4 {
+      0%, 23%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      25%, 29% { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 2; }
+      31%, 98% { fill: #172554; stroke: #3b82f6; stroke-width: 1.5; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxF5 {
+      0%, 28%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      30%, 34% { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 2; }
+      35%, 51% { fill: #451a03; stroke: #f59e0b; stroke-width: 2.2; }
+      53%, 79% { fill: #172554; stroke: #3b82f6; stroke-width: 1.5; }
+      81%, 98% { fill: #3b0764; stroke: #a855f7; stroke-width: 2.2; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+
+    /* Backward cells: inv_fact[5..0] */
+    @keyframes boxI5 {
+      0%, 34%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      35%, 51% { fill: #451a03; stroke: #f59e0b; stroke-width: 2.2; }
+      53%, 98% { fill: #14532d; stroke: #22c55e; stroke-width: 1.6; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxI4 {
+      0%, 51%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      52%, 57% { fill: #065f46; stroke: #4ade80; stroke-width: 2; }
+      59%, 98% { fill: #14532d; stroke: #22c55e; stroke-width: 1.6; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxI3 {
+      0%, 57%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      58%, 63% { fill: #065f46; stroke: #4ade80; stroke-width: 2; }
+      65%, 79% { fill: #14532d; stroke: #22c55e; stroke-width: 1.6; }
+      81%, 98% { fill: #3b0764; stroke: #a855f7; stroke-width: 2.2; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxI2 {
+      0%, 63%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      64%, 68% { fill: #065f46; stroke: #4ade80; stroke-width: 2; }
+      70%, 79% { fill: #14532d; stroke: #22c55e; stroke-width: 1.6; }
+      81%, 98% { fill: #3b0764; stroke: #a855f7; stroke-width: 2.2; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxI1 {
+      0%, 68%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      69%, 74% { fill: #065f46; stroke: #4ade80; stroke-width: 2; }
+      76%, 98% { fill: #14532d; stroke: #22c55e; stroke-width: 1.6; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+    @keyframes boxI0 {
+      0%, 74%  { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+      75%, 80% { fill: #065f46; stroke: #4ade80; stroke-width: 2; }
+      82%, 98% { fill: #14532d; stroke: #22c55e; stroke-width: 1.6; }
+      99.5%, 100% { fill: #111827; stroke: #334155; stroke-width: 1.4; }
+    }
+
+    /* Value brightening as each cell computes */
+    @keyframes valOn6  { 0%, 5%  { fill: #475569; } 7%, 98%  { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn14 { 0%, 13% { fill: #475569; } 15%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn19 { 0%, 18% { fill: #475569; } 20%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn24 { 0%, 23% { fill: #475569; } 25%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn29 { 0%, 28% { fill: #475569; } 30%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn35 { 0%, 34% { fill: #475569; } 36%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn52 { 0%, 51% { fill: #475569; } 53%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn58 { 0%, 57% { fill: #475569; } 59%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn64 { 0%, 63% { fill: #475569; } 65%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn69 { 0%, 68% { fill: #475569; } 70%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+    @keyframes valOn75 { 0%, 74% { fill: #475569; } 76%, 98% { fill: #f8fafc; } 99.5%, 100% { fill: #475569; } }
+
+    /* Forward arrow stroke and head animations */
+    @keyframes fa1 { 0%, 5% { stroke: #1e293b; } 7%, 13% { stroke: #38bdf8; } 15%, 98% { stroke: #2563eb; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes fh1 { 0%, 5% { fill: #1e293b; }   7%, 13% { fill: #38bdf8; }   15%, 98% { fill: #2563eb; }   99.5%, 100% { fill: #1e293b; } }
+    @keyframes fa2 { 0%, 13% { stroke: #1e293b; } 15%, 19% { stroke: #38bdf8; } 21%, 98% { stroke: #2563eb; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes fh2 { 0%, 13% { fill: #1e293b; }   15%, 19% { fill: #38bdf8; }   21%, 98% { fill: #2563eb; }   99.5%, 100% { fill: #1e293b; } }
+    @keyframes fa3 { 0%, 18% { stroke: #1e293b; } 20%, 24% { stroke: #38bdf8; } 26%, 98% { stroke: #2563eb; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes fh3 { 0%, 18% { fill: #1e293b; }   20%, 24% { fill: #38bdf8; }   26%, 98% { fill: #2563eb; }   99.5%, 100% { fill: #1e293b; } }
+    @keyframes fa4 { 0%, 23% { stroke: #1e293b; } 25%, 29% { stroke: #38bdf8; } 31%, 98% { stroke: #2563eb; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes fh4 { 0%, 23% { fill: #1e293b; }   25%, 29% { fill: #38bdf8; }   31%, 98% { fill: #2563eb; }   99.5%, 100% { fill: #1e293b; } }
+    @keyframes fa5 { 0%, 28% { stroke: #1e293b; } 30%, 34% { stroke: #38bdf8; } 36%, 98% { stroke: #2563eb; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes fh5 { 0%, 28% { fill: #1e293b; }   30%, 34% { fill: #38bdf8; }   36%, 98% { fill: #2563eb; }   99.5%, 100% { fill: #1e293b; } }
+
+    /* Fermat bridge */
+    @keyframes fermatStroke { 0%, 33% { stroke: #334155; } 35%, 51% { stroke: #f59e0b; } 53%, 98% { stroke: #92400e; } 99.5%, 100% { stroke: #334155; } }
+    @keyframes fermatHead   { 0%, 33% { fill: #334155; }   35%, 51% { fill: #f59e0b; }   53%, 98% { fill: #92400e; }   99.5%, 100% { fill: #334155; } }
+    @keyframes fermatPill   { 0%, 33% { fill: #111827; stroke: #334155; } 35%, 51% { fill: #451a03; stroke: #f59e0b; } 53%, 98% { fill: #1e1b18; stroke: #78350f; } 99.5%, 100% { fill: #111827; stroke: #334155; } }
+
+    /* Backward arrow stroke and head animations */
+    @keyframes ba5 { 0%, 51% { stroke: #1e293b; } 52%, 57% { stroke: #4ade80; } 59%, 98% { stroke: #16a34a; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes bh5 { 0%, 51% { fill: #1e293b; }   52%, 57% { fill: #4ade80; }   59%, 98% { fill: #16a34a; }   99.5%, 100% { fill: #1e293b; } }
+    @keyframes ba4 { 0%, 57% { stroke: #1e293b; } 58%, 63% { stroke: #4ade80; } 65%, 98% { stroke: #16a34a; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes bh4 { 0%, 57% { fill: #1e293b; }   58%, 63% { fill: #4ade80; }   65%, 98% { fill: #16a34a; }   99.5%, 100% { fill: #1e293b; } }
+    @keyframes ba3 { 0%, 63% { stroke: #1e293b; } 64%, 68% { stroke: #4ade80; } 70%, 98% { stroke: #16a34a; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes bh3 { 0%, 63% { fill: #1e293b; }   64%, 68% { fill: #4ade80; }   70%, 98% { fill: #16a34a; }   99.5%, 100% { fill: #1e293b; } }
+    @keyframes ba2 { 0%, 68% { stroke: #1e293b; } 69%, 74% { stroke: #4ade80; } 76%, 98% { stroke: #16a34a; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes bh2 { 0%, 68% { fill: #1e293b; }   69%, 74% { fill: #4ade80; }   76%, 98% { fill: #16a34a; }   99.5%, 100% { fill: #1e293b; } }
+    @keyframes ba1 { 0%, 74% { stroke: #1e293b; } 75%, 80% { stroke: #4ade80; } 82%, 98% { stroke: #16a34a; } 99.5%, 100% { stroke: #1e293b; } }
+    @keyframes bh1 { 0%, 74% { fill: #1e293b; }   75%, 80% { fill: #4ade80; }   82%, 98% { fill: #16a34a; }   99.5%, 100% { fill: #1e293b; } }
+
+    /* O(1) Lookup footer strip */
+    @keyframes lookupBox { 0%, 79% { fill: #111827; stroke: #334155; } 81%, 98% { fill: #3b0764; stroke: #a855f7; } 99.5%, 100% { fill: #111827; stroke: #334155; } }
+    @keyframes lookupTxt { 0%, 79% { fill: #64748b; } 81%, 98% { fill: #f3e8ff; } 99.5%, 100% { fill: #64748b; } }
+
+    .bf0 { animation: boxF0 12s linear infinite; }
+    .bf1 { animation: boxF1 12s linear infinite; }
+    .bf2 { animation: boxF2 12s linear infinite; }
+    .bf3 { animation: boxF3 12s linear infinite; }
+    .bf4 { animation: boxF4 12s linear infinite; }
+    .bf5 { animation: boxF5 12s linear infinite; }
+
+    .bi5 { animation: boxI5 12s linear infinite; }
+    .bi4 { animation: boxI4 12s linear infinite; }
+    .bi3 { animation: boxI3 12s linear infinite; }
+    .bi2 { animation: boxI2 12s linear infinite; }
+    .bi1 { animation: boxI1 12s linear infinite; }
+    .bi0 { animation: boxI0 12s linear infinite; }
+
+    .vt6  { animation: valOn6  12s linear infinite; }
+    .vt14 { animation: valOn14 12s linear infinite; }
+    .vt19 { animation: valOn19 12s linear infinite; }
+    .vt24 { animation: valOn24 12s linear infinite; }
+    .vt29 { animation: valOn29 12s linear infinite; }
+    .vt35 { animation: valOn35 12s linear infinite; }
+    .vt52 { animation: valOn52 12s linear infinite; }
+    .vt58 { animation: valOn58 12s linear infinite; }
+    .vt64 { animation: valOn64 12s linear infinite; }
+    .vt69 { animation: valOn69 12s linear infinite; }
+    .vt75 { animation: valOn75 12s linear infinite; }
+
+    .fa1 { animation: fa1 12s linear infinite; } .fh1 { animation: fh1 12s linear infinite; }
+    .fa2 { animation: fa2 12s linear infinite; } .fh2 { animation: fh2 12s linear infinite; }
+    .fa3 { animation: fa3 12s linear infinite; } .fh3 { animation: fh3 12s linear infinite; }
+    .fa4 { animation: fa4 12s linear infinite; } .fh4 { animation: fh4 12s linear infinite; }
+    .fa5 { animation: fa5 12s linear infinite; } .fh5 { animation: fh5 12s linear infinite; }
+
+    .ferm-s { animation: fermatStroke 12s linear infinite; }
+    .ferm-h { animation: fermatHead   12s linear infinite; }
+    .ferm-p { animation: fermatPill   12s linear infinite; }
+
+    .ba5 { animation: ba5 12s linear infinite; } .bh5 { animation: bh5 12s linear infinite; }
+    .ba4 { animation: ba4 12s linear infinite; } .bh4 { animation: bh4 12s linear infinite; }
+    .ba3 { animation: ba3 12s linear infinite; } .bh3 { animation: bh3 12s linear infinite; }
+    .ba2 { animation: ba2 12s linear infinite; } .bh2 { animation: bh2 12s linear infinite; }
+    .ba1 { animation: ba1 12s linear infinite; } .bh1 { animation: bh1 12s linear infinite; }
+
+    .lbox { animation: lookupBox 12s linear infinite; }
+    .ltxt { animation: lookupTxt 12s linear infinite; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="2" y="2" width="896" height="436" rx="14" fill="#0b1120" stroke="#334155" stroke-width="2"/>
+
+  <!-- Top Header Bar -->
+  <text x="24" y="27" class="title">Factorials &amp; Modular Inverse Factorials</text>
+  <text x="24" y="45" class="sub">Two-pass O(N) precomputation &amp; O(1) lookup — example p = 11, max_n = 5</text>
+
+  <rect x="546" y="15" width="168" height="26" rx="13" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="630" y="32" text-anchor="middle" class="pill-txt" fill="#bae6fd">Precompute: O(N + log p)</text>
+
+  <rect x="724" y="15" width="154" height="26" rx="13" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="801" y="32" text-anchor="middle" class="pill-txt" fill="#bbf7d0">Query nCr / nPr: O(1)</text>
+
+  <line x1="20" y1="56" x2="880" y2="56" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Color Legend -->
+  <rect x="24"  y="66" width="12" height="12" rx="3" fill="#111827" stroke="#475569" stroke-width="1.2"/>
+  <text x="42"  y="76" class="leg-txt">Pending</text>
+
+  <rect x="114" y="66" width="12" height="12" rx="3" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="132" y="76" class="leg-txt">Pass 1: fact[i]</text>
+
+  <rect x="244" y="66" width="12" height="12" rx="3" fill="#451a03" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="262" y="76" class="leg-txt">Fermat Pivot: O(log p)</text>
+
+  <rect x="426" y="66" width="12" height="12" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="444" y="76" class="leg-txt">Pass 2: inv_fact[i]</text>
+
+  <rect x="594" y="66" width="12" height="12" rx="3" fill="#3b0764" stroke="#a855f7" stroke-width="1.4"/>
+  <text x="612" y="76" class="leg-txt">O(1) nCr Lookup</text>
+
+  <!-- Main Visual Stage -->
+  <rect x="20" y="88" width="598" height="280" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Row Labels -->
+  <text x="34" y="141" class="row-lbl" fill="#38bdf8">fact[i]</text>
+  <text x="34" y="156" class="row-sub">i! mod 11</text>
+
+  <text x="34" y="271" class="row-lbl" fill="#4ade80">inv_fact[i]</text>
+  <text x="34" y="286" class="row-sub">(i!)^-1 mod 11</text>
+
+  <!-- Column Index Headers -->
+  <text x="154" y="108" text-anchor="middle" class="idx-txt mono">i = 0</text>
+  <text x="236" y="108" text-anchor="middle" class="idx-txt mono">i = 1</text>
+  <text x="318" y="108" text-anchor="middle" class="idx-txt mono">i = 2</text>
+  <text x="400" y="108" text-anchor="middle" class="idx-txt mono">i = 3</text>
+  <text x="482" y="108" text-anchor="middle" class="idx-txt mono">i = 4</text>
+  <text x="564" y="108" text-anchor="middle" class="idx-txt mono">i = 5</text>
+
+  <!-- Moving Forward Cursor -->
+  <rect x="136" y="112" width="36" height="4" rx="2" fill="#38bdf8" class="fwd-cur"/>
+
+  <!-- Row 1: fact[0..5] Boxes (y=118..170, w=72, pitch=82) -->
+  <rect x="118" y="118" width="72" height="52" rx="8" class="bf0"/>
+  <text x="154" y="143" text-anchor="middle" class="cell-val mono" fill="#f8fafc">1</text>
+  <text x="154" y="160" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">0! = 1</text>
+
+  <rect x="200" y="118" width="72" height="52" rx="8" class="bf1"/>
+  <text x="236" y="143" text-anchor="middle" class="cell-val mono vt6">1</text>
+  <text x="236" y="160" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">1! = 1</text>
+
+  <rect x="282" y="118" width="72" height="52" rx="8" class="bf2"/>
+  <text x="318" y="143" text-anchor="middle" class="cell-val mono vt14">2</text>
+  <text x="318" y="160" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">2! = 2</text>
+
+  <rect x="364" y="118" width="72" height="52" rx="8" class="bf3"/>
+  <text x="400" y="143" text-anchor="middle" class="cell-val mono vt19">6</text>
+  <text x="400" y="160" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">3! = 6</text>
+
+  <rect x="446" y="118" width="72" height="52" rx="8" class="bf4"/>
+  <text x="482" y="143" text-anchor="middle" class="cell-val mono vt24">2</text>
+  <text x="482" y="160" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">4! = 24</text>
+
+  <rect x="528" y="118" width="72" height="52" rx="8" class="bf5"/>
+  <text x="564" y="143" text-anchor="middle" class="cell-val mono vt29">10</text>
+  <text x="564" y="160" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">5! = 120</text>
+
+  <!-- Pass 1 Forward Arrows (below fact[0..5]) -->
+  <path d="M 162,170 L 162,180 Q 162,185 167,185 L 223,185 Q 228,185 228,180 L 228,176" fill="none" stroke-width="1.8" class="fa1"/>
+  <polygon points="228,171 224,177 232,177" class="fh1"/>
+  <text x="195" y="198" text-anchor="middle" class="op-lbl mono fh1">×1</text>
+
+  <path d="M 244,170 L 244,180 Q 244,185 249,185 L 305,185 Q 310,185 310,180 L 310,176" fill="none" stroke-width="1.8" class="fa2"/>
+  <polygon points="310,171 306,177 314,177" class="fh2"/>
+  <text x="277" y="198" text-anchor="middle" class="op-lbl mono fh2">×2</text>
+
+  <path d="M 326,170 L 326,180 Q 326,185 331,185 L 387,185 Q 392,185 392,180 L 392,176" fill="none" stroke-width="1.8" class="fa3"/>
+  <polygon points="392,171 388,177 396,177" class="fh3"/>
+  <text x="359" y="198" text-anchor="middle" class="op-lbl mono fh3">×3</text>
+
+  <path d="M 408,170 L 408,180 Q 408,185 413,185 L 469,185 Q 474,185 474,180 L 474,176" fill="none" stroke-width="1.8" class="fa4"/>
+  <polygon points="474,171 470,177 478,177" class="fh4"/>
+  <text x="441" y="198" text-anchor="middle" class="op-lbl mono fh4">×4</text>
+
+  <path d="M 490,170 L 490,180 Q 490,185 495,185 L 551,185 Q 556,185 556,180 L 556,176" fill="none" stroke-width="1.8" class="fa5"/>
+  <polygon points="556,171 552,177 560,177" class="fh5"/>
+  <text x="523" y="198" text-anchor="middle" class="op-lbl mono fh5">×5</text>
+
+  <!-- Single Fermat Drop Bridge (fact[5] -> inv_fact[5]) -->
+  <line x1="576" y1="171" x2="576" y2="241" stroke-width="2.2" class="ferm-s"/>
+  <polygon points="576,247 571,239 581,239" class="ferm-h"/>
+
+  <rect x="430" y="208" width="138" height="24" rx="12" stroke-width="1.4" class="ferm-p"/>
+  <text x="499" y="224" text-anchor="middle" class="op-lbl mono" fill="#fde68a">10^9 mod 11 = 10</text>
+
+  <!-- Moving Backward Cursor -->
+  <rect x="136" y="240" width="36" height="4" rx="2" fill="#4ade80" class="bwd-cur"/>
+
+  <!-- Row 2: inv_fact[0..5] Boxes (y=248..300) -->
+  <rect x="118" y="248" width="72" height="52" rx="8" class="bi0"/>
+  <text x="154" y="273" text-anchor="middle" class="cell-val mono vt75">1</text>
+  <text x="154" y="290" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">(0!)^-1</text>
+
+  <rect x="200" y="248" width="72" height="52" rx="8" class="bi1"/>
+  <text x="236" y="273" text-anchor="middle" class="cell-val mono vt69">1</text>
+  <text x="236" y="290" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">(1!)^-1</text>
+
+  <rect x="282" y="248" width="72" height="52" rx="8" class="bi2"/>
+  <text x="318" y="273" text-anchor="middle" class="cell-val mono vt64">6</text>
+  <text x="318" y="290" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">(2!)^-1</text>
+
+  <rect x="364" y="248" width="72" height="52" rx="8" class="bi3"/>
+  <text x="400" y="273" text-anchor="middle" class="cell-val mono vt58">2</text>
+  <text x="400" y="290" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">(3!)^-1</text>
+
+  <rect x="446" y="248" width="72" height="52" rx="8" class="bi4"/>
+  <text x="482" y="273" text-anchor="middle" class="cell-val mono vt52">6</text>
+  <text x="482" y="290" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">(4!)^-1</text>
+
+  <rect x="528" y="248" width="72" height="52" rx="8" class="bi5"/>
+  <text x="564" y="273" text-anchor="middle" class="cell-val mono vt35">10</text>
+  <text x="564" y="290" text-anchor="middle" class="cell-sub mono" fill="#94a3b8">(5!)^-1</text>
+
+  <!-- Pass 2 Backward Arrows (below inv_fact[5..0]) -->
+  <path d="M 556,300 L 556,310 Q 556,315 551,315 L 495,315 Q 490,315 490,310 L 490,306" fill="none" stroke-width="1.8" class="ba5"/>
+  <polygon points="490,301 486,307 494,307" class="bh5"/>
+  <text x="523" y="328" text-anchor="middle" class="op-lbl mono bh5">×5</text>
+
+  <path d="M 474,300 L 474,310 Q 474,315 469,315 L 413,315 Q 408,315 408,310 L 408,306" fill="none" stroke-width="1.8" class="ba4"/>
+  <polygon points="408,301 404,307 412,307" class="bh4"/>
+  <text x="441" y="328" text-anchor="middle" class="op-lbl mono bh4">×4</text>
+
+  <path d="M 392,300 L 392,310 Q 392,315 387,315 L 331,315 Q 326,315 326,310 L 326,306" fill="none" stroke-width="1.8" class="ba3"/>
+  <polygon points="326,301 322,307 330,307" class="bh3"/>
+  <text x="359" y="328" text-anchor="middle" class="op-lbl mono bh3">×3</text>
+
+  <path d="M 310,300 L 310,310 Q 310,315 305,315 L 249,315 Q 244,315 244,310 L 244,306" fill="none" stroke-width="1.8" class="ba2"/>
+  <polygon points="244,301 240,307 248,307" class="bh2"/>
+  <text x="277" y="328" text-anchor="middle" class="op-lbl mono bh2">×2</text>
+
+  <path d="M 228,300 L 228,310 Q 228,315 223,315 L 167,315 Q 162,315 162,310 L 162,306" fill="none" stroke-width="1.8" class="ba1"/>
+  <polygon points="162,301 158,307 166,307" class="bh1"/>
+  <text x="195" y="328" text-anchor="middle" class="op-lbl mono bh1">×1</text>
+
+  <!-- O(1) Lookup Strip inside Stage -->
+  <rect x="34" y="338" width="570" height="22" rx="6" stroke-width="1.4" class="lbox"/>
+  <text x="319" y="353" text-anchor="middle" class="pill-txt mono ltxt">O(1) Lookup: nCr(5, 2) = fact[5] * inv[2] * inv[3] mod 11 = 10 * 6 * 2 mod 11 = 10</text>
+
+  <!-- Live Auxiliary State Panel -->
+  <rect x="628" y="88" width="252" height="280" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="642" y="110" class="aux-hdr">Live Auxiliary State</text>
+
+  <!-- Subcard 1: Parameters & Active Rule -->
+  <rect x="640" y="120" width="228" height="58" rx="8" fill="#111827" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="652" y="137" class="aux-txt mono" fill="#94a3b8">prime p = 11   max_n = 5  (N &lt; p)</text>
+  <text x="652" y="155" class="aux-txt mono s1" fill="#38bdf8">Rule: fact[0] = 1, i = 1</text>
+  <text x="652" y="155" class="aux-txt mono s2" fill="#38bdf8">Rule: fact[i] = fact[i-1] * i</text>
+  <text x="652" y="155" class="aux-txt mono s3" fill="#fbbf24">Rule: inv[5] = fact[5]^(p-2)</text>
+  <text x="652" y="155" class="aux-txt mono s4" fill="#4ade80">Rule: inv[i-1] = inv[i] * i</text>
+  <text x="652" y="155" class="aux-txt mono s5" fill="#4ade80">Rule: inv[i-1] = inv[i] * i</text>
+  <text x="652" y="155" class="aux-txt mono s6" fill="#d8b4fe">Rule: fact[n]*inv[r]*inv[n-r]</text>
+  <text x="652" y="170" class="aux-txt" fill="#64748b">Arithmetic reduced mod 11 at each step</text>
+
+  <!-- Subcard 2: Step Computation Trace -->
+  <rect x="640" y="186" width="228" height="96" rx="8" fill="#111827" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="652" y="204" class="aux-sub">Step Trace &amp; Invariant</text>
+
+  <g class="s1">
+    <text x="652" y="225" class="aux-txt mono" fill="#bae6fd">fact[0] = 1 (empty product)</text>
+    <text x="652" y="244" class="aux-txt mono" fill="#bae6fd">fact[1] = 1 * 1 mod 11 = 1</text>
+    <text x="652" y="264" class="aux-txt" fill="#38bdf8">Pass 1 scanning left to right</text>
+  </g>
+  <g class="s2">
+    <text x="652" y="225" class="aux-txt mono" fill="#bae6fd">fact[2]=2,  fact[3]=6</text>
+    <text x="652" y="244" class="aux-txt mono" fill="#bae6fd">fact[4]=24%11=2, fact[5]=10</text>
+    <text x="652" y="264" class="aux-txt" fill="#38bdf8">All N! entries ready in O(N)</text>
+  </g>
+  <g class="s3">
+    <text x="652" y="225" class="aux-txt mono" fill="#fde68a">10^9 mod 11 = (-1)^9 = 10</text>
+    <text x="652" y="244" class="aux-txt mono" fill="#fde68a">inv_fact[5] = 10  (only 1 pow)</text>
+    <text x="652" y="264" class="aux-txt" fill="#fbbf24">Verify: 10 * 10 = 100 = 1 mod 11</text>
+  </g>
+  <g class="s4">
+    <text x="652" y="225" class="aux-txt mono" fill="#bbf7d0">inv[4] = 10 * 5 mod 11 = 6</text>
+    <text x="652" y="244" class="aux-txt mono" fill="#bbf7d0">inv[3] = 6 * 4 = 2, inv[2] = 6</text>
+    <text x="652" y="264" class="aux-txt" fill="#4ade80">Downward sweep avoids mod_pow</text>
+  </g>
+  <g class="s5">
+    <text x="652" y="225" class="aux-txt mono" fill="#bbf7d0">inv[1] = 6 * 2 mod 11 = 1</text>
+    <text x="652" y="244" class="aux-txt mono" fill="#bbf7d0">inv[0] = 1 * 1 mod 11 = 1</text>
+    <text x="652" y="264" class="aux-txt" fill="#22c55e">Invariant: i! * (i!)^-1 = 1 mod 11</text>
+  </g>
+  <g class="s6">
+    <text x="652" y="225" class="aux-txt mono" fill="#e9d5ff">Query: n = 5, r = 2, n - r = 3</text>
+    <text x="652" y="244" class="aux-txt mono" fill="#e9d5ff">10 * 6 * 2 = 120 mod 11 = 10</text>
+    <text x="652" y="264" class="aux-txt" fill="#c084fc">Result: C(5, 2) = 10 in O(1)!</text>
+  </g>
+
+  <!-- Subcard 3: Complexity Comparison -->
+  <rect x="640" y="290" width="228" height="68" rx="8" fill="#111827" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="652" y="308" class="aux-sub">Complexity Advantage</text>
+  <text x="652" y="327" class="aux-txt" fill="#94a3b8">Naive: N pow calls = O(N log p)</text>
+  <text x="652" y="346" class="aux-txt" fill="#4ade80">Two-pass: 1 pow + 2N muls = O(N+log p)</text>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="20" y="376" width="860" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+
+  <g class="s1">
+    <rect x="32" y="385" width="80" height="22" rx="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="72" y="400" text-anchor="middle" class="step-pill-txt">Step 1/6</text>
+    <text x="124" y="400" class="cap-txt">Initialize base fact[0] = 1 and begin Pass 1 forward scan: fact[1] = 1 * 1 = 1 (mod 11).</text>
+  </g>
+  <g class="s2">
+    <rect x="32" y="385" width="80" height="22" rx="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="72" y="400" text-anchor="middle" class="step-pill-txt">Step 2/6</text>
+    <text x="124" y="400" class="cap-txt">Pass 1 fills fact[2..5] in O(N) via fact[i] = fact[i-1] * i mod 11: 2, 6, 2, 10.</text>
+  </g>
+  <g class="s3">
+    <rect x="32" y="385" width="80" height="22" rx="11" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="72" y="400" text-anchor="middle" class="step-pill-txt">Step 3/6</text>
+    <text x="124" y="400" class="cap-txt">Single Fermat step O(log p): inv_fact[5] = fact[5]^(11-2) mod 11 = 10^9 mod 11 = 10.</text>
+  </g>
+  <g class="s4">
+    <rect x="32" y="385" width="80" height="22" rx="11" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="72" y="400" text-anchor="middle" class="step-pill-txt">Step 4/6</text>
+    <text x="124" y="400" class="cap-txt">Pass 2 sweeps backward O(N) via inv_fact[i-1] = inv_fact[i] * i mod 11: 6, 2, 6.</text>
+  </g>
+  <g class="s5">
+    <rect x="32" y="385" width="80" height="22" rx="11" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+    <text x="72" y="400" text-anchor="middle" class="step-pill-txt">Step 5/6</text>
+    <text x="124" y="400" class="cap-txt">Pass 2 completes inv_fact[1] = 1 and inv_fact[0] = 1 — all 6 inverses settled with 1 pow.</text>
+  </g>
+  <g class="s6">
+    <rect x="32" y="385" width="80" height="22" rx="11" fill="#3b0764" stroke="#a855f7" stroke-width="1"/>
+    <text x="72" y="400" text-anchor="middle" class="step-pill-txt">Step 6/6</text>
+    <text x="124" y="400" class="cap-txt">O(1) lookup: nCr(5, 2) = fact[5] * inv_fact[2] * inv_fact[3] mod 11 = 10 * 6 * 2 = 10.</text>
+  </g>
+
+  <!-- Loop Progress Bar -->
+  <rect x="32" y="415" width="836" height="5" rx="2.5" fill="#1e293b"/>
+  <rect x="32" y="415" width="836" height="5" rx="2.5" fill="url(#progGrad)" class="prog-bar"/>
+</svg>

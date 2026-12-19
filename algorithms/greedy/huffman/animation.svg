@@ -1,0 +1,681 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" width="900" height="450" role="img" aria-label="Animated Huffman Coding algorithm showing min-heap extraction, step-by-step binary tree construction, and optimal prefix-free codes">
+  <defs>
+    <linearGradient id="progGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .panel-title { font-size: 12.5px; font-weight: 700; fill: #e2e8f0; }
+    .leg { font-size: 11px; fill: #cbd5e1; }
+    .leg-muted { font-size: 11px; fill: #64748b; }
+    .node-lbl { font-size: 12px; font-weight: 700; fill: #f8fafc; }
+    .leaf-lbl { font-size: 12px; font-weight: 700; fill: #f8fafc; font-family: Consolas, "Cascadia Code", monospace; }
+    .bit-lbl { font-size: 10px; font-weight: 700; fill: #e9d5ff; font-family: Consolas, "Cascadia Code", monospace; }
+    .heap-sym { font-size: 11px; font-weight: 700; fill: #f8fafc; }
+    .heap-frq { font-size: 9.5px; fill: #cbd5e1; font-family: Consolas, "Cascadia Code", monospace; }
+    .tbl-hdr { font-size: 10px; font-weight: 600; fill: #64748b; }
+    .tbl-txt { font-size: 11px; font-family: Consolas, "Cascadia Code", monospace; }
+    .c-base  { fill: #e2e8f0; }
+    .c-muted { fill: #64748b; }
+    .c-green { fill: #4ade80; }
+    .c-cyan  { fill: #bae6fd; }
+    .c-amber { fill: #fde68a; }
+    .step-txt { font-size: 11px; font-weight: 700; }
+    .narr-txt { font-size: 12px; fill: #e2e8f0; }
+
+    @keyframes s1 {
+      0%, 15.5% { opacity: 1; }
+      16.2%, 99.2% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes s2 {
+      0%, 16.3% { opacity: 0; }
+      17.0%, 32.0% { opacity: 1; }
+      32.7%, 100% { opacity: 0; }
+    }
+    @keyframes s3 {
+      0%, 32.8% { opacity: 0; }
+      33.5%, 48.5% { opacity: 1; }
+      49.2%, 100% { opacity: 0; }
+    }
+    @keyframes s4 {
+      0%, 49.3% { opacity: 0; }
+      50.0%, 65.0% { opacity: 1; }
+      65.7%, 100% { opacity: 0; }
+    }
+    @keyframes s5 {
+      0%, 65.8% { opacity: 0; }
+      66.5%, 81.5% { opacity: 1; }
+      82.2%, 100% { opacity: 0; }
+    }
+    @keyframes s6 {
+      0%, 82.3% { opacity: 0; }
+      83.0%, 98.4% { opacity: 1; }
+      99.1%, 100% { opacity: 0; }
+    }
+    @keyframes pre6 {
+      0%, 81.5% { opacity: 1; }
+      82.2%, 99.1% { opacity: 0; }
+      99.8%, 100% { opacity: 1; }
+    }
+
+    @keyframes appear2 {
+      0%, 16.3% { opacity: 0; }
+      17.2%, 98.6% { opacity: 1; }
+      99.3%, 100% { opacity: 0; }
+    }
+    @keyframes appear3 {
+      0%, 32.8% { opacity: 0; }
+      33.7%, 98.6% { opacity: 1; }
+      99.3%, 100% { opacity: 0; }
+    }
+    @keyframes appear4 {
+      0%, 49.3% { opacity: 0; }
+      50.2%, 98.6% { opacity: 1; }
+      99.3%, 100% { opacity: 0; }
+    }
+    @keyframes appear5 {
+      0%, 65.8% { opacity: 0; }
+      66.7%, 98.6% { opacity: 1; }
+      99.3%, 100% { opacity: 0; }
+    }
+
+    @keyframes mergeFocus {
+      0%, 15.5%   { transform: translate(399px, 298px); opacity: 1; }
+      17.0%, 32.0% { transform: translate(231px, 248px); opacity: 1; }
+      33.5%, 48.5% { transform: translate(452px, 248px); opacity: 1; }
+      50.0%, 65.0% { transform: translate(342px, 198px); opacity: 1; }
+      66.5%, 81.5% { transform: translate(214px, 148px); opacity: 1; }
+      82.5%, 99.0% { transform: translate(214px, 148px); opacity: 0; }
+      99.1%        { transform: translate(399px, 298px); opacity: 0; }
+      100%         { transform: translate(399px, 298px); opacity: 1; }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); stroke-opacity: 0.95; }
+      50%      { transform: scale(1.11); stroke-opacity: 0.45; }
+    }
+
+    @keyframes leafFE {
+      0%, 15.5%   { fill: #451a03; stroke: #f59e0b; }
+      17.0%, 81.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #451a03; stroke: #f59e0b; }
+    }
+    @keyframes leafCB {
+      0%, 15.5%   { fill: #1e293b; stroke: #475569; }
+      17.0%, 32.0% { fill: #451a03; stroke: #f59e0b; }
+      33.5%, 81.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes leafD {
+      0%, 32.0%   { fill: #1e293b; stroke: #475569; }
+      33.5%, 48.5% { fill: #451a03; stroke: #f59e0b; }
+      50.0%, 81.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+    @keyframes leafA {
+      0%, 65.0%   { fill: #1e293b; stroke: #475569; }
+      66.5%, 81.5% { fill: #451a03; stroke: #f59e0b; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #1e293b; stroke: #475569; }
+    }
+
+    @keyframes node14 {
+      0%, 32.0%   { fill: #0c4a6e; stroke: #38bdf8; }
+      33.5%, 48.5% { fill: #451a03; stroke: #f59e0b; }
+      50.0%, 81.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes node25 {
+      0%, 48.5%   { fill: #0c4a6e; stroke: #38bdf8; }
+      50.0%, 65.0% { fill: #451a03; stroke: #f59e0b; }
+      66.5%, 81.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes node30 {
+      0%, 48.5%   { fill: #0c4a6e; stroke: #38bdf8; }
+      50.0%, 65.0% { fill: #451a03; stroke: #f59e0b; }
+      66.5%, 81.5% { fill: #0c4a6e; stroke: #38bdf8; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes node55 {
+      0%, 65.0%   { fill: #0c4a6e; stroke: #38bdf8; }
+      66.5%, 81.5% { fill: #451a03; stroke: #f59e0b; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes node100 {
+      0%, 81.5%   { fill: #0c4a6e; stroke: #38bdf8; }
+      83.0%, 98.4% { fill: #14532d; stroke: #22c55e; }
+      100%         { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+
+    @keyframes edge1 {
+      0%, 15.5%   { stroke: #f59e0b; }
+      17.0%, 81.5% { stroke: #38bdf8; }
+      83.0%, 98.4% { stroke: #22c55e; }
+      100%         { stroke: #f59e0b; }
+    }
+    @keyframes edge2 {
+      0%, 32.0%   { stroke: #f59e0b; }
+      33.5%, 81.5% { stroke: #38bdf8; }
+      83.0%, 98.4% { stroke: #22c55e; }
+      100%         { stroke: #f59e0b; }
+    }
+    @keyframes edge3 {
+      0%, 48.5%   { stroke: #f59e0b; }
+      50.0%, 81.5% { stroke: #38bdf8; }
+      83.0%, 98.4% { stroke: #22c55e; }
+      100%         { stroke: #f59e0b; }
+    }
+    @keyframes edge4 {
+      0%, 65.0%   { stroke: #f59e0b; }
+      66.5%, 81.5% { stroke: #38bdf8; }
+      83.0%, 98.4% { stroke: #22c55e; }
+      100%         { stroke: #f59e0b; }
+    }
+    @keyframes edge5 {
+      0%, 81.5%   { stroke: #f59e0b; }
+      83.0%, 98.4% { stroke: #22c55e; }
+      100%         { stroke: #f59e0b; }
+    }
+
+    @keyframes rowEF {
+      0%, 15.5%   { fill: #f59e0b; fill-opacity: 0.22; }
+      17.0%, 81.5% { fill: #38bdf8; fill-opacity: 0.05; }
+      83.0%, 98.4% { fill: #22c55e; fill-opacity: 0.10; }
+      100%         { fill: #f59e0b; fill-opacity: 0.22; }
+    }
+    @keyframes rowBC {
+      0%, 15.5%   { fill: #1e293b; fill-opacity: 0; }
+      17.0%, 32.0% { fill: #f59e0b; fill-opacity: 0.22; }
+      33.5%, 81.5% { fill: #38bdf8; fill-opacity: 0.05; }
+      83.0%, 98.4% { fill: #22c55e; fill-opacity: 0.10; }
+      100%         { fill: #1e293b; fill-opacity: 0; }
+    }
+    @keyframes rowD {
+      0%, 32.0%   { fill: #1e293b; fill-opacity: 0; }
+      33.5%, 48.5% { fill: #f59e0b; fill-opacity: 0.22; }
+      50.0%, 81.5% { fill: #38bdf8; fill-opacity: 0.05; }
+      83.0%, 98.4% { fill: #22c55e; fill-opacity: 0.10; }
+      100%         { fill: #1e293b; fill-opacity: 0; }
+    }
+    @keyframes rowA {
+      0%, 65.0%   { fill: #1e293b; fill-opacity: 0; }
+      66.5%, 81.5% { fill: #f59e0b; fill-opacity: 0.22; }
+      83.0%, 98.4% { fill: #22c55e; fill-opacity: 0.22; }
+      100%         { fill: #1e293b; fill-opacity: 0; }
+    }
+
+    @keyframes prog {
+      0%   { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+
+    .s1 { animation: s1 12s linear infinite; }
+    .s2 { animation: s2 12s linear infinite; }
+    .s3 { animation: s3 12s linear infinite; }
+    .s4 { animation: s4 12s linear infinite; }
+    .s5 { animation: s5 12s linear infinite; }
+    .s6 { animation: s6 12s linear infinite; }
+    .pre6 { animation: pre6 12s linear infinite; }
+
+    .sub2 { animation: appear2 12s linear infinite; }
+    .sub3 { animation: appear3 12s linear infinite; }
+    .sub4 { animation: appear4 12s linear infinite; }
+    .sub5 { animation: appear5 12s linear infinite; }
+
+    .merge-focus { animation: mergeFocus 12s ease-in-out infinite; }
+    .pulse-ring { animation: pulseRing 1.4s ease-in-out infinite; }
+
+    .leaf-fe { animation: leafFE 12s linear infinite; }
+    .leaf-cb { animation: leafCB 12s linear infinite; }
+    .leaf-d  { animation: leafD 12s linear infinite; }
+    .leaf-a  { animation: leafA 12s linear infinite; }
+
+    .n14  { animation: node14 12s linear infinite; }
+    .n25  { animation: node25 12s linear infinite; }
+    .n30  { animation: node30 12s linear infinite; }
+    .n55  { animation: node55 12s linear infinite; }
+    .n100 { animation: node100 12s linear infinite; }
+
+    .e1 { animation: edge1 12s linear infinite; }
+    .e2 { animation: edge2 12s linear infinite; }
+    .e3 { animation: edge3 12s linear infinite; }
+    .e4 { animation: edge4 12s linear infinite; }
+    .e5 { animation: edge5 12s linear infinite; }
+
+    .r-ef { animation: rowEF 12s linear infinite; }
+    .r-bc { animation: rowBC 12s linear infinite; }
+    .r-d  { animation: rowD 12s linear infinite; }
+    .r-a  { animation: rowA 12s linear infinite; }
+
+    .prog-fill { animation: prog 12s linear infinite; }
+  </style>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="900" height="450" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Top Header Bar -->
+  <rect x="16" y="14" width="868" height="48" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="32" y="34" font-size="15" font-weight="700" fill="#f8fafc">Huffman Coding — Optimal Prefix-Free Tree</text>
+  <text x="32" y="51" font-size="11" fill="#94a3b8">CLRS 6-symbol distribution: f:5, e:9, c:12, b:13, d:16, a:45 (100 symbols total)</text>
+  <rect x="642" y="23" width="228" height="30" rx="7" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <text x="756" y="42" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#38bdf8">O(n + k log k) | 224 vs 800 bits</text>
+
+  <!-- Color Legend Strip -->
+  <circle cx="32" cy="79" r="5" fill="#f59e0b"/>
+  <text x="43" y="83" class="leg">Extract 2 Min Nodes</text>
+  <circle cx="178" cy="79" r="5" fill="#38bdf8"/>
+  <text x="189" y="83" class="leg">New Merged Subtree</text>
+  <circle cx="326" cy="79" r="5" fill="#22c55e"/>
+  <text x="337" y="83" class="leg">Optimal Settled Tree</text>
+  <circle cx="474" cy="79" r="5" fill="#a855f7"/>
+  <text x="485" y="83" class="leg">0 = Left Edge, 1 = Right Edge</text>
+  <text x="878" y="83" text-anchor="end" class="leg-muted">6-Phase Loop (12s)</text>
+
+  <!-- Left Main Stage: Growing Huffman Binary Tree -->
+  <rect x="16" y="96" width="540" height="280" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="32" y="116" class="panel-title">Growing Binary Huffman Tree</text>
+
+  <!-- Synchronized Formula Pill inside Tree Stage -->
+  <text x="540" y="116" text-anchor="end" class="mono s1" font-size="11" fill="#fbbf24">Merge 1: f(5) + e(9) = 14</text>
+  <text x="540" y="116" text-anchor="end" class="mono s2" font-size="11" fill="#fbbf24">Merge 2: c(12) + b(13) = 25</text>
+  <text x="540" y="116" text-anchor="end" class="mono s3" font-size="11" fill="#fbbf24">Merge 3: 14 + d(16) = 30</text>
+  <text x="540" y="116" text-anchor="end" class="mono s4" font-size="11" fill="#fbbf24">Merge 4: 25 + 30 = 55</text>
+  <text x="540" y="116" text-anchor="end" class="mono s5" font-size="11" fill="#fbbf24">Merge 5: a(45) + 55 = 100</text>
+  <text x="540" y="116" text-anchor="end" class="mono s6" font-size="11" fill="#4ade80">Prefix-free paths assigned!</text>
+
+  <!-- Tree Edges & 0/1 Bit Badges (drawn behind nodes) -->
+  <!-- Step 5 Edges: Root 100 (214,148) -> a:45 (86,198) & 55 (342,198) -->
+  <g class="sub5">
+    <line class="e5" x1="214" y1="148" x2="86" y2="198" stroke-width="2.4"/>
+    <line class="e5" x1="214" y1="148" x2="342" y2="198" stroke-width="2.4"/>
+    <rect x="142" y="165" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="150" y="177" text-anchor="middle" class="bit-lbl">0</text>
+    <rect x="270" y="165" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="278" y="177" text-anchor="middle" class="bit-lbl">1</text>
+  </g>
+
+  <!-- Step 4 Edges: 55 (342,198) -> 25 (231,248) & 30 (452,248) -->
+  <g class="sub4">
+    <line class="e4" x1="342" y1="198" x2="231" y2="248" stroke-width="2.4"/>
+    <line class="e4" x1="342" y1="198" x2="452" y2="248" stroke-width="2.4"/>
+    <rect x="278" y="215" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="286" y="227" text-anchor="middle" class="bit-lbl">0</text>
+    <rect x="389" y="215" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="397" y="227" text-anchor="middle" class="bit-lbl">1</text>
+  </g>
+
+  <!-- Step 2 Edges: 25 (231,248) -> c:12 (186,298) & b:13 (276,298) -->
+  <g class="sub2">
+    <line class="e2" x1="231" y1="248" x2="186" y2="298" stroke-width="2.4"/>
+    <line class="e2" x1="231" y1="248" x2="276" y2="298" stroke-width="2.4"/>
+    <rect x="200" y="265" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="208" y="277" text-anchor="middle" class="bit-lbl">0</text>
+    <rect x="246" y="265" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="254" y="277" text-anchor="middle" class="bit-lbl">1</text>
+  </g>
+
+  <!-- Step 3 Edges: 30 (452,248) -> 14 (399,298) & d:16 (504,298) -->
+  <g class="sub3">
+    <line class="e3" x1="452" y1="248" x2="399" y2="298" stroke-width="2.4"/>
+    <line class="e3" x1="452" y1="248" x2="504" y2="298" stroke-width="2.4"/>
+    <rect x="417" y="265" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="425" y="277" text-anchor="middle" class="bit-lbl">0</text>
+    <rect x="470" y="265" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="478" y="277" text-anchor="middle" class="bit-lbl">1</text>
+  </g>
+
+  <!-- Step 1 Edges: 14 (399,298) -> f:5 (362,348) & e:9 (436,348) -->
+  <g>
+    <line class="e1" x1="399" y1="298" x2="362" y2="348" stroke-width="2.4"/>
+    <line class="e1" x1="399" y1="298" x2="436" y2="348" stroke-width="2.4"/>
+    <rect x="372" y="315" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="380" y="327" text-anchor="middle" class="bit-lbl">0</text>
+    <rect x="410" y="315" width="16" height="16" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1"/>
+    <text x="418" y="327" text-anchor="middle" class="bit-lbl">1</text>
+  </g>
+
+  <!-- Internal Nodes (drawn over edges) -->
+  <g class="sub5">
+    <circle class="n100" cx="214" cy="148" r="18" stroke-width="2.2"/>
+    <text x="214" y="152" text-anchor="middle" class="node-lbl">100</text>
+  </g>
+  <g class="sub4">
+    <circle class="n55" cx="342" cy="198" r="17" stroke-width="2.2"/>
+    <text x="342" y="202" text-anchor="middle" class="node-lbl">55</text>
+  </g>
+  <g class="sub2">
+    <circle class="n25" cx="231" cy="248" r="17" stroke-width="2.2"/>
+    <text x="231" y="252" text-anchor="middle" class="node-lbl">25</text>
+  </g>
+  <g class="sub3">
+    <circle class="n30" cx="452" cy="248" r="17" stroke-width="2.2"/>
+    <text x="452" y="252" text-anchor="middle" class="node-lbl">30</text>
+  </g>
+  <g>
+    <circle class="n14" cx="399" cy="298" r="17" stroke-width="2.2"/>
+    <text x="399" y="302" text-anchor="middle" class="node-lbl">14</text>
+  </g>
+
+  <!-- 6 Leaf Nodes (always visible, highlight in amber on extraction) -->
+  <rect class="leaf-a" x="59" y="184" width="54" height="28" rx="7" stroke-width="2"/>
+  <text x="86" y="202" text-anchor="middle" class="leaf-lbl">a:45</text>
+
+  <rect class="leaf-cb" x="159" y="284" width="54" height="28" rx="7" stroke-width="2"/>
+  <text x="186" y="302" text-anchor="middle" class="leaf-lbl">c:12</text>
+
+  <rect class="leaf-cb" x="249" y="284" width="54" height="28" rx="7" stroke-width="2"/>
+  <text x="276" y="302" text-anchor="middle" class="leaf-lbl">b:13</text>
+
+  <rect class="leaf-d" x="477" y="284" width="54" height="28" rx="7" stroke-width="2"/>
+  <text x="504" y="302" text-anchor="middle" class="leaf-lbl">d:16</text>
+
+  <rect class="leaf-fe" x="335" y="334" width="54" height="28" rx="7" stroke-width="2"/>
+  <text x="362" y="352" text-anchor="middle" class="leaf-lbl">f:5</text>
+
+  <rect class="leaf-fe" x="409" y="334" width="54" height="28" rx="7" stroke-width="2"/>
+  <text x="436" y="352" text-anchor="middle" class="leaf-lbl">e:9</text>
+
+  <!-- Moving Merge Focus Ring (glides to each newly formed parent node) -->
+  <g class="merge-focus">
+    <circle class="pulse-ring" cx="0" cy="0" r="23" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3"/>
+  </g>
+
+  <!-- Right Top Panel: Live Min-Heap Priority Queue -->
+  <rect x="568" y="96" width="316" height="120" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="582" y="116" class="panel-title">Min-Heap Priority Queue</text>
+  <text x="870" y="116" text-anchor="end" font-size="10.5" fill="#94a3b8">ordered by freq</text>
+
+  <!-- Heap State 1 -->
+  <g class="s1">
+    <rect x="582" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="603.5" y="146" text-anchor="middle" class="heap-sym">f</text>
+    <text x="603.5" y="162" text-anchor="middle" class="heap-frq">5</text>
+
+    <rect x="631" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="652.5" y="146" text-anchor="middle" class="heap-sym">e</text>
+    <text x="652.5" y="162" text-anchor="middle" class="heap-frq">9</text>
+
+    <rect x="680" y="128" width="43" height="44" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.3"/>
+    <text x="701.5" y="146" text-anchor="middle" class="heap-sym">c</text>
+    <text x="701.5" y="162" text-anchor="middle" class="heap-frq">12</text>
+
+    <rect x="729" y="128" width="43" height="44" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.3"/>
+    <text x="750.5" y="146" text-anchor="middle" class="heap-sym">b</text>
+    <text x="750.5" y="162" text-anchor="middle" class="heap-frq">13</text>
+
+    <rect x="778" y="128" width="43" height="44" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.3"/>
+    <text x="799.5" y="146" text-anchor="middle" class="heap-sym">d</text>
+    <text x="799.5" y="162" text-anchor="middle" class="heap-frq">16</text>
+
+    <rect x="827" y="128" width="43" height="44" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.3"/>
+    <text x="848.5" y="146" text-anchor="middle" class="heap-sym">a</text>
+    <text x="848.5" y="162" text-anchor="middle" class="heap-frq">45</text>
+
+    <path d="M 584 176 L 584 182 L 672 182 L 672 176 M 628 182 L 628 187" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="582" y="201" font-size="11" font-weight="600" fill="#fbbf24">pop 2 min (5, 9)</text>
+    <rect x="714" y="185" width="156" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="792" y="200" text-anchor="middle" class="mono" font-size="11" fill="#bae6fd">push node 14</text>
+  </g>
+
+  <!-- Heap State 2 -->
+  <g class="s2">
+    <rect x="582" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="603.5" y="146" text-anchor="middle" class="heap-sym">c</text>
+    <text x="603.5" y="162" text-anchor="middle" class="heap-frq">12</text>
+
+    <rect x="631" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="652.5" y="146" text-anchor="middle" class="heap-sym">b</text>
+    <text x="652.5" y="162" text-anchor="middle" class="heap-frq">13</text>
+
+    <rect x="680" y="128" width="43" height="44" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+    <text x="701.5" y="146" text-anchor="middle" class="heap-sym">14</text>
+    <text x="701.5" y="162" text-anchor="middle" class="heap-frq">f+e</text>
+
+    <rect x="729" y="128" width="43" height="44" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.3"/>
+    <text x="750.5" y="146" text-anchor="middle" class="heap-sym">d</text>
+    <text x="750.5" y="162" text-anchor="middle" class="heap-frq">16</text>
+
+    <rect x="778" y="128" width="43" height="44" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.3"/>
+    <text x="799.5" y="146" text-anchor="middle" class="heap-sym">a</text>
+    <text x="799.5" y="162" text-anchor="middle" class="heap-frq">45</text>
+
+    <path d="M 584 176 L 584 182 L 672 182 L 672 176 M 628 182 L 628 187" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="582" y="201" font-size="11" font-weight="600" fill="#fbbf24">pop 2 min (12, 13)</text>
+    <rect x="714" y="185" width="156" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="792" y="200" text-anchor="middle" class="mono" font-size="11" fill="#bae6fd">push node 25</text>
+  </g>
+
+  <!-- Heap State 3 -->
+  <g class="s3">
+    <rect x="582" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="603.5" y="146" text-anchor="middle" class="heap-sym">14</text>
+    <text x="603.5" y="162" text-anchor="middle" class="heap-frq">f+e</text>
+
+    <rect x="631" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="652.5" y="146" text-anchor="middle" class="heap-sym">d</text>
+    <text x="652.5" y="162" text-anchor="middle" class="heap-frq">16</text>
+
+    <rect x="680" y="128" width="43" height="44" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+    <text x="701.5" y="146" text-anchor="middle" class="heap-sym">25</text>
+    <text x="701.5" y="162" text-anchor="middle" class="heap-frq">c+b</text>
+
+    <rect x="729" y="128" width="43" height="44" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.3"/>
+    <text x="750.5" y="146" text-anchor="middle" class="heap-sym">a</text>
+    <text x="750.5" y="162" text-anchor="middle" class="heap-frq">45</text>
+
+    <path d="M 584 176 L 584 182 L 672 182 L 672 176 M 628 182 L 628 187" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="582" y="201" font-size="11" font-weight="600" fill="#fbbf24">pop 2 min (14, 16)</text>
+    <rect x="714" y="185" width="156" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="792" y="200" text-anchor="middle" class="mono" font-size="11" fill="#bae6fd">push node 30</text>
+  </g>
+
+  <!-- Heap State 4 -->
+  <g class="s4">
+    <rect x="582" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="603.5" y="146" text-anchor="middle" class="heap-sym">25</text>
+    <text x="603.5" y="162" text-anchor="middle" class="heap-frq">c+b</text>
+
+    <rect x="631" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="652.5" y="146" text-anchor="middle" class="heap-sym">30</text>
+    <text x="652.5" y="162" text-anchor="middle" class="heap-frq">14+d</text>
+
+    <rect x="680" y="128" width="43" height="44" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.3"/>
+    <text x="701.5" y="146" text-anchor="middle" class="heap-sym">a</text>
+    <text x="701.5" y="162" text-anchor="middle" class="heap-frq">45</text>
+
+    <path d="M 584 176 L 584 182 L 672 182 L 672 176 M 628 182 L 628 187" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="582" y="201" font-size="11" font-weight="600" fill="#fbbf24">pop 2 min (25, 30)</text>
+    <rect x="714" y="185" width="156" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="792" y="200" text-anchor="middle" class="mono" font-size="11" fill="#bae6fd">push node 55</text>
+  </g>
+
+  <!-- Heap State 5 -->
+  <g class="s5">
+    <rect x="582" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="603.5" y="146" text-anchor="middle" class="heap-sym">a</text>
+    <text x="603.5" y="162" text-anchor="middle" class="heap-frq">45</text>
+
+    <rect x="631" y="128" width="43" height="44" rx="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="652.5" y="146" text-anchor="middle" class="heap-sym">55</text>
+    <text x="652.5" y="162" text-anchor="middle" class="heap-frq">25+30</text>
+
+    <path d="M 584 176 L 584 182 L 672 182 L 672 176 M 628 182 L 628 187" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="582" y="201" font-size="11" font-weight="600" fill="#fbbf24">pop 2 min (45, 55)</text>
+    <rect x="714" y="185" width="156" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="792" y="200" text-anchor="middle" class="mono" font-size="11" fill="#bae6fd">push root 100</text>
+  </g>
+
+  <!-- Heap State 6 -->
+  <g class="s6">
+    <rect x="582" y="128" width="48" height="44" rx="7" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+    <text x="606" y="146" text-anchor="middle" class="heap-sym">100</text>
+    <text x="606" y="162" text-anchor="middle" class="heap-frq">root</text>
+
+    <rect x="640" y="132" width="230" height="36" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="755" y="154" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4ade80">1 node left — tree complete!</text>
+
+    <text x="582" y="201" font-size="11" font-weight="600" fill="#4ade80">DFS 0/1 edges yield optimal prefix codes</text>
+  </g>
+
+  <!-- Right Bottom Panel: Prefix-Free Code Table -->
+  <rect x="568" y="224" width="316" height="152" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="582" y="243" class="panel-title">Prefix-Free Code Table</text>
+
+  <g class="pre6">
+    <rect x="762" y="229" width="110" height="20" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <text x="817" y="243" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">building tree...</text>
+  </g>
+  <g class="s6">
+    <rect x="762" y="229" width="110" height="20" rx="5" fill="#052e16" stroke="#22c55e" stroke-width="1"/>
+    <text x="817" y="243" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#4ade80">224 / 800 bits</text>
+  </g>
+
+  <!-- Table Headers -->
+  <text x="594" y="260" text-anchor="middle" class="tbl-hdr">Sym</text>
+  <text x="636" y="260" text-anchor="middle" class="tbl-hdr">Freq</text>
+  <text x="708" y="260" text-anchor="middle" class="tbl-hdr">Code</text>
+  <text x="784" y="260" text-anchor="middle" class="tbl-hdr">Len</text>
+  <text x="844" y="260" text-anchor="middle" class="tbl-hdr">Bits</text>
+  <line x1="580" y1="264" x2="872" y2="264" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Dynamic Row Highlights -->
+  <rect class="r-a"  x="578" y="267" width="296" height="15" rx="4"/>
+  <rect class="r-d"  x="578" y="284" width="296" height="15" rx="4"/>
+  <rect class="r-bc" x="578" y="301" width="296" height="15" rx="4"/>
+  <rect class="r-bc" x="578" y="318" width="296" height="15" rx="4"/>
+  <rect class="r-ef" x="578" y="335" width="296" height="15" rx="4"/>
+  <rect class="r-ef" x="578" y="352" width="296" height="15" rx="4"/>
+
+  <!-- Static Sym & Freq Columns (sorted descending by frequency) -->
+  <text x="594" y="279" text-anchor="middle" class="tbl-txt c-base">'a'</text>
+  <text x="636" y="279" text-anchor="middle" class="tbl-txt c-base">45</text>
+
+  <text x="594" y="296" text-anchor="middle" class="tbl-txt c-base">'d'</text>
+  <text x="636" y="296" text-anchor="middle" class="tbl-txt c-base">16</text>
+
+  <text x="594" y="313" text-anchor="middle" class="tbl-txt c-base">'b'</text>
+  <text x="636" y="313" text-anchor="middle" class="tbl-txt c-base">13</text>
+
+  <text x="594" y="330" text-anchor="middle" class="tbl-txt c-base">'c'</text>
+  <text x="636" y="330" text-anchor="middle" class="tbl-txt c-base">12</text>
+
+  <text x="594" y="347" text-anchor="middle" class="tbl-txt c-base">'e'</text>
+  <text x="636" y="347" text-anchor="middle" class="tbl-txt c-base">9</text>
+
+  <text x="594" y="364" text-anchor="middle" class="tbl-txt c-base">'f'</text>
+  <text x="636" y="364" text-anchor="middle" class="tbl-txt c-base">5</text>
+
+  <!-- Code / Len / Bits while tree is being built (Steps 1..5) -->
+  <g class="pre6">
+    <text x="708" y="279" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="784" y="279" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="844" y="279" text-anchor="middle" class="tbl-txt c-muted">--</text>
+
+    <text x="708" y="296" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="784" y="296" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="844" y="296" text-anchor="middle" class="tbl-txt c-muted">--</text>
+
+    <text x="708" y="313" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="784" y="313" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="844" y="313" text-anchor="middle" class="tbl-txt c-muted">--</text>
+
+    <text x="708" y="330" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="784" y="330" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="844" y="330" text-anchor="middle" class="tbl-txt c-muted">--</text>
+
+    <text x="708" y="347" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="784" y="347" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="844" y="347" text-anchor="middle" class="tbl-txt c-muted">--</text>
+
+    <text x="708" y="364" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="784" y="364" text-anchor="middle" class="tbl-txt c-muted">--</text>
+    <text x="844" y="364" text-anchor="middle" class="tbl-txt c-muted">--</text>
+  </g>
+
+  <!-- Final Prefix-Free Codes (Step 6): proves high freq -> short code -->
+  <g class="s6">
+    <text x="708" y="279" text-anchor="middle" class="tbl-txt c-green" font-weight="700">0</text>
+    <text x="784" y="279" text-anchor="middle" class="tbl-txt c-green">1</text>
+    <text x="844" y="279" text-anchor="middle" class="tbl-txt c-green">45</text>
+
+    <text x="708" y="296" text-anchor="middle" class="tbl-txt c-cyan" font-weight="700">111</text>
+    <text x="784" y="296" text-anchor="middle" class="tbl-txt c-cyan">3</text>
+    <text x="844" y="296" text-anchor="middle" class="tbl-txt c-cyan">48</text>
+
+    <text x="708" y="313" text-anchor="middle" class="tbl-txt c-cyan" font-weight="700">101</text>
+    <text x="784" y="313" text-anchor="middle" class="tbl-txt c-cyan">3</text>
+    <text x="844" y="313" text-anchor="middle" class="tbl-txt c-cyan">39</text>
+
+    <text x="708" y="330" text-anchor="middle" class="tbl-txt c-cyan" font-weight="700">100</text>
+    <text x="784" y="330" text-anchor="middle" class="tbl-txt c-cyan">3</text>
+    <text x="844" y="330" text-anchor="middle" class="tbl-txt c-cyan">36</text>
+
+    <text x="708" y="347" text-anchor="middle" class="tbl-txt c-amber" font-weight="700">1101</text>
+    <text x="784" y="347" text-anchor="middle" class="tbl-txt c-amber">4</text>
+    <text x="844" y="347" text-anchor="middle" class="tbl-txt c-amber">36</text>
+
+    <text x="708" y="364" text-anchor="middle" class="tbl-txt c-amber" font-weight="700">1100</text>
+    <text x="784" y="364" text-anchor="middle" class="tbl-txt c-amber">4</text>
+    <text x="844" y="364" text-anchor="middle" class="tbl-txt c-amber">20</text>
+  </g>
+
+  <!-- Bottom Narration & Progress Bar -->
+  <rect x="16" y="384" width="868" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+
+  <!-- Disjoint Step Captions (never overlap) -->
+  <g class="s1">
+    <rect x="28" y="393" width="76" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="66" y="409" text-anchor="middle" class="step-txt" fill="#fbbf24">Step 1/6</text>
+    <text x="116" y="409" class="narr-txt">Pop two smallest frequencies f:5 and e:9; merge into subtree 14 (0 → f, 1 → e) and push 14.</text>
+  </g>
+
+  <g class="s2">
+    <rect x="28" y="393" width="76" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="66" y="409" text-anchor="middle" class="step-txt" fill="#fbbf24">Step 2/6</text>
+    <text x="116" y="409" class="narr-txt">Pop next two mins c:12 and b:13; merge into subtree 25 (0 → c, 1 → b) and push 25 into heap.</text>
+  </g>
+
+  <g class="s3">
+    <rect x="28" y="393" width="76" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="66" y="409" text-anchor="middle" class="step-txt" fill="#fbbf24">Step 3/6</text>
+    <text x="116" y="409" class="narr-txt">Pop mins 14 and d:16; merge into subtree 30 (0 → 14, 1 → d) and push 30 back into heap.</text>
+  </g>
+
+  <g class="s4">
+    <rect x="28" y="393" width="76" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="66" y="409" text-anchor="middle" class="step-txt" fill="#fbbf24">Step 4/6</text>
+    <text x="116" y="409" class="narr-txt">Pop mins 25 and 30; merge into internal node 55 (0 → 25, 1 → 30) and push 55.</text>
+  </g>
+
+  <g class="s5">
+    <rect x="28" y="393" width="76" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="66" y="409" text-anchor="middle" class="step-txt" fill="#fbbf24">Step 5/6</text>
+    <text x="116" y="409" class="narr-txt">Pop final pair a:45 and 55; merge into root 100 (0 → a, 1 → 55), leaving 1 node in heap.</text>
+  </g>
+
+  <g class="s6">
+    <rect x="28" y="393" width="76" height="24" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="66" y="409" text-anchor="middle" class="step-txt" fill="#4ade80">Step 6/6</text>
+    <text x="116" y="409" class="narr-txt">Done! High-freq 'a' gets 1-bit code 0 while rare 'f'/'e' get 4 bits — 224 bits total (72% saved).</text>
+  </g>
+
+  <!-- Loop Progress Bar -->
+  <rect x="28" y="425" width="844" height="4" rx="2" fill="#1e293b"/>
+  <g transform="translate(28, 425)">
+    <rect class="prog-fill" x="0" y="0" width="844" height="4" rx="2" fill="url(#progGrad)"/>
+  </g>
+</svg>
